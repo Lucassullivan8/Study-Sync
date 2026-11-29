@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Study Sync student dashboard and syllabus calendar.">
+  <title>Dashboard | Study Sync</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-page">
+  <header class="dashboard-header">
+    <a class="brand" href="index.html" aria-label="Study Sync home">
+      <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="9" width="34" height="30" rx="7" fill="currentColor"/><path d="M5 18h34" stroke="white"/><path d="M14 5v8M30 5v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+      <span>Study <strong>Sync</strong></span>
+    </a>
+    <nav aria-label="Dashboard navigation">
+      <a href="index.html">Home</a>
+      <button class="icon-button" id="notifications-button" type="button" aria-label="Notifications">♢</button>
+      <div class="user-avatar" aria-label="Student profile">JS</div>
+    </nav>
+  </header>
+
+  <main class="dashboard-shell">
+    <aside class="dashboard-sidebar" aria-label="Dashboard sections">
+      <button class="sidebar-link active" data-target="overview" type="button"><span>▦</span> Overview</button>
+      <button class="sidebar-link" data-target="upload" type="button"><span>↑</span> Add Syllabus</button>
+      <button class="sidebar-link" data-target="calendar" type="button"><span>□</span> Calendar</button>
+      <div class="sidebar-spacer"></div>
+      <button class="sidebar-link" id="reset-demo" type="button"><span>↺</span> Reset Demo</button>
+    </aside>
+
+    <div class="dashboard-content">
+      <section id="overview" class="dashboard-section">
+        <div class="dashboard-title-row">
+          <div><p class="section-kicker">STUDENT DASHBOARD</p><h1>My Semester</h1></div>
+          <button class="button" id="quick-upload" type="button"><span>＋</span> Add Syllabus</button>
+        </div>
+
+        <div class="stats-grid" aria-label="Dashboard overview">
+          <article><div class="stat-icon blue">▤</div><div><p>Syllabi processed</p><strong id="stat-syllabi">0</strong></div></article>
+          <article><div class="stat-icon coral">◷</div><div><p>Upcoming deadlines</p><strong id="stat-deadlines">0</strong></div></article>
+          <article><div class="stat-icon teal">◎</div><div><p>Active courses</p><strong id="stat-courses">0</strong></div></article>
+          <article><div class="stat-icon gold">◇</div><div><p>Free uploads left</p><strong id="stat-free">2</strong></div></article>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel upload-compact">
+            <div class="panel-heading"><div><p class="section-kicker">QUICK ACTION</p><h2>Upload a syllabus</h2></div></div>
+            <button class="dropzone" id="quick-dropzone" type="button">
+              <span class="dropzone-icon">↑</span>
+              <strong>Drop a PDF or TXT here</strong>
+              <small>or browse your device</small>
+            </button>
+          </section>
+          <section class="panel upcoming-panel">
+            <div class="panel-heading"><div><p class="section-kicker">NEXT UP</p><h2>Upcoming deadlines</h2></div><button class="text-button" id="view-calendar" type="button">View calendar</button></div>
+            <div id="upcoming-list" class="upcoming-list"><p class="empty-state">No deadlines yet. Upload a syllabus to get started.</p></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="upload" class="dashboard-section" hidden>
+        <div class="dashboard-title-row">
+          <div><p class="section-kicker">SYLLABUS IMPORT</p><h1>Add a syllabus</h1></div>
+        </div>
+        <div class="upload-layout">
+          <section class="panel upload-panel">
+            <div class="panel-heading"><div><p class="section-kicker">SOURCE DOCUMENT</p><h2>Upload syllabus</h2></div></div>
+            <label class="course-field">Course name
+              <input id="course-name" type="text" placeholder="e.g. Financial Accounting" maxlength="80">
+            </label>
+            <div class="academic-year-row">
+              <label for="academic-year">Academic year for dates</label>
+              <select id="academic-year" aria-label="Academic year">
+                <option value="">Auto-detect / infer</option>
+              </select>
+            </div>
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload syllabus PDF or text file">
+              <input id="file-input" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
+              <span class="dropzone-icon">↑</span>
+              <strong>Drag and drop your syllabus</strong>
+              <small>PDF or TXT · Processed locally in this browser</small>
+              <button class="button button-small" id="browse-files" type="button">Browse files</button>
+            </div>
+            <div id="file-status" class="file-status" aria-live="polite">No file selected</div>
+            <div class="or-divider"><span>or</span></div>
+            <label class="paste-label" for="pasted-text">Paste syllabus text</label>
+            <textarea id="pasted-text" rows="7" placeholder="Paste assignment and exam dates here..."></textarea>
+            <div class="upload-actions">
+              <button class="button button-outline" id="sample-syllabus" type="button">Load sample syllabus</button>
+              <button class="button" id="process-syllabus" type="button">Process syllabus</button>
+            </div>
+          </section>
+
+          <section class="panel review-panel">
+            <div class="panel-heading">
+              <div><p class="section-kicker">MANUAL REVIEW</p><h2>Review extracted deadlines</h2></div>
+              <button class="text-button" id="add-deadline" type="button">＋ Add missing</button>
+            </div>
+            <div id="review-empty" class="review-empty">
+              <span>✓</span>
+              <h3>Ready for review</h3>
+              <p>Extracted deadlines will appear here. Nothing is added to your calendar until you approve it.</p>
+            </div>
+            <div id="review-table-wrap" hidden>
+              <div class="table-scroll">
+                <table class="review-table">
+                  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all deadlines"></th><th>Course</th><th>Event title</th><th>Date</th><th>Time</th><th>Category</th><th>Actions</th></tr></thead>
+                  <tbody id="review-table-body"></tbody>
+                </table>
+              </div>
+              <div class="review-footer">
+                <p id="review-warning"></p>
+                <button class="button" id="approve-events" type="button">Approve and Add to Calendar</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="calendar" class="dashboard-section" hidden>
+        <div class="dashboard-title-row">
+          <div><p class="section-kicker">ACADEMIC CALENDAR</p><h1 id="calendar-title">Calendar</h1></div>
+          <button class="button button-outline" id="export-events" type="button">↓ Export .ics</button>
+        </div>
+        <div class="calendar-layout">
+          <aside class="calendar-filters panel">
+            <h2>Filters</h2>
+            <fieldset><legend>Courses</legend><div id="course-filters"></div></fieldset>
+            <fieldset><legend>Categories</legend>
+              <label><input type="checkbox" value="assignment" checked> Assignment</label>
+              <label><input type="checkbox" value="midterm" checked> Midterm</label>
+              <label><input type="checkbox" value="final" checked> Final exam</label>
+              <label><input type="checkbox" value="quiz" checked> Quiz</label>
+              <label><input type="checkbox" value="project" checked> Project</label>
+              <label><input type="checkbox" value="presentation" checked> Presentation</label>
+              <label><input type="checkbox" value="other" checked> Other</label>
+            </fieldset>
+          </aside>
+          <section class="calendar-panel panel">
+            <div class="calendar-toolbar">
+              <div class="calendar-nav"><button id="prev-month" type="button" aria-label="Previous month">‹</button><button id="today-month" type="button">Today</button><button id="next-month" type="button" aria-label="Next month">›</button></div>
+              <h2 id="month-label"></h2>
+              <button class="text-button" id="export-selected" type="button">Export selected</button>
+            </div>
+            <div class="month-grid" id="month-grid" role="grid" aria-label="Monthly calendar"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="payment-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close">×</button>
+      <div class="modal-icon">$</div>
+      <p class="section-kicker">DEMO PAYMENT</p>
+      <h2 id="payment-title">Your two free syllabi have been used.</h2>
+      <p>Continue for just <strong>$0.99 CAD</strong> to process this syllabus.</p>
+      <div class="payment-price"><strong>$0.99</strong><span>CAD · one-time</span></div>
+      <p class="payment-note">Demonstration only. No real payment information is collected and no money will be charged. There are no subscriptions.</p>
+      <button class="button" id="demo-payment" type="button">Continue with Demo Payment</button>
+      <button class="button button-plain" id="cancel-payment" type="button">Cancel</button>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="event-modal" hidden>
+    <section class="modal event-modal" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close">×</button>
+      <p class="section-kicker">DEADLINE DETAILS</p>
+      <h2 id="event-modal-title">Edit deadline</h2>
+      <input type="hidden" id="edit-event-id">
+      <label>Course name<input id="edit-course" type="text"></label>
+      <label>Event title<input id="edit-title" type="text"></label>
+      <div class="modal-form-row"><label>Date<input id="edit-date" type="date"></label><label>Time<input id="edit-time" type="time"></label></div>
+      <label>Category<select id="edit-category"><option value="assignment">Assignment</option><option value="midterm">Midterm</option><option value="final">Final exam</option><option value="quiz">Quiz</option><option value="project">Project</option><option value="presentation">Presentation</option><option value="other">Other</option></select></label>
+      <div class="modal-actions"><button class="button button-danger" id="delete-event" type="button">Delete</button><button class="button" id="save-event" type="button">Save changes</button></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="script.js"></script>
+</body>
+</html>
