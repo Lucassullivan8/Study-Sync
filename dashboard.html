@@ -69,23 +69,31 @@
             <label class="course-field">Course name
               <input id="course-name" type="text" placeholder="e.g. Financial Accounting" maxlength="80">
             </label>
+            <label class="course-field" for="source-type">Document type
+              <select id="source-type">
+                <option value="new-syllabus">New syllabus</option>
+                <option value="updated-syllabus">Updated syllabus</option>
+                <option value="instructor-announcement">Instructor announcement</option>
+              </select>
+            </label>
             <div class="academic-year-row">
               <label for="academic-year">Academic year for dates</label>
               <select id="academic-year" aria-label="Academic year">
-                <option value="">Auto-detect / infer</option>
+                <option value="">Use year stated in the document</option>
               </select>
             </div>
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload syllabus PDF or text file">
               <input id="file-input" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
               <span class="dropzone-icon">↑</span>
-              <strong>Drag and drop your syllabus</strong>
-              <small>PDF or TXT · Processed locally in this browser</small>
+              <strong>Drag and drop a document</strong>
+              <small>PDF or TXT · Up to 3 MB PDF / 200 KB text</small>
               <button class="button button-small" id="browse-files" type="button">Browse files</button>
             </div>
             <div id="file-status" class="file-status" aria-live="polite">No file selected</div>
             <div class="or-divider"><span>or</span></div>
-            <label class="paste-label" for="pasted-text">Paste syllabus text</label>
-            <textarea id="pasted-text" rows="7" placeholder="Paste assignment and exam dates here..."></textarea>
+            <label class="paste-label" for="pasted-text">Paste syllabus or announcement text</label>
+            <textarea id="pasted-text" rows="7" placeholder="Paste course deadlines or an instructor's date-change announcement..."></textarea>
+            <p class="privacy-notice" id="privacy">By continuing, you confirm you are authorized to share this document for deadline extraction. The document is sent securely to Google Gemini for this scan and is not saved by Study Sync. Avoid uploading documents with sensitive personal information. Scan access is limited to five scans per hour.</p>
             <div class="upload-actions">
               <button class="button button-outline" id="sample-syllabus" type="button">Load sample syllabus</button>
               <button class="button" id="process-syllabus" type="button">Process syllabus</button>
@@ -102,10 +110,11 @@
               <h3>Ready for review</h3>
               <p>Extracted deadlines will appear here. Nothing is added to your calendar until you approve it.</p>
             </div>
+            <div id="scan-notices" class="scan-notices" aria-live="polite"></div>
             <div id="review-table-wrap" hidden>
               <div class="table-scroll">
                 <table class="review-table">
-                  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all deadlines"></th><th>Course</th><th>Event title</th><th>Date</th><th>Time</th><th>Category</th><th>Actions</th></tr></thead>
+                  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all deadlines"></th><th>Course</th><th>Event title</th><th>Date</th><th>Time</th><th>Category</th><th>Review status</th><th>Source evidence</th><th>Actions</th></tr></thead>
                   <tbody id="review-table-body"></tbody>
                 </table>
               </div>
@@ -149,6 +158,20 @@
       </section>
     </div>
   </main>
+
+  <div class="modal-backdrop" id="access-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="access-title">
+      <p class="section-kicker">DEMO ACCESS</p>
+      <h2 id="access-title">Sign in to Study Sync</h2>
+      <p>Enter the demo password provided by the site owner to access the syllabus scanner.</p>
+      <form id="access-form">
+        <label class="access-password-label" for="access-password">Demo password</label>
+        <input id="access-password" type="password" autocomplete="current-password" required>
+        <p id="access-error" class="access-error" role="alert"></p>
+        <button class="button" id="access-submit" type="submit">Continue</button>
+      </form>
+    </section>
+  </div>
 
   <div class="modal-backdrop" id="payment-modal" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">

@@ -3,6 +3,9 @@
 
   const STORAGE_KEY = "studySyncData";
   const FREE_UPLOADS = 2;
+  const API_BASE_URL = "https://studysyncbsad281.vercel.app";
+  const ACCESS_TOKEN_KEY = "studySyncAccessToken";
+  const ACCESS_EXPIRY_KEY = "studySyncAccessExpiry";
   const SAMPLE_SYLLABI = {
     "Financial Accounting": `FINANCIAL ACCOUNTING - BUS 221
 Fall 2026
@@ -38,11 +41,11 @@ Final exam is December 10, 2026 at 1:00 PM.`
   let data = loadData();
   let pendingSource = null;
   let pendingIsSample = false;
-  let pendingPdfText = "";
   let pendingPaymentApproved = false;
   let reviewEvents = [];
   let calendarDate = new Date();
   let calendarMonthFilters = new Set();
+  let sessionToken = "";
 
   function loadData() {
     try {
@@ -154,6 +157,12 @@ Final exam is December 10, 2026 at 1:00 PM.`
 
     document.getElementById("sample-syllabus").addEventListener("click", loadSample);
     document.getElementById("process-syllabus").addEventListener("click", processSource);
+    document.getElementById("pasted-text").addEventListener("input", () => {
+      if (pendingIsSample) {
+        pendingIsSample = false;
+        pendingSource = null;
+      }
+    });
 
     const reset = document.getElementById("reset-demo");
     if (reset) reset.addEventListener("click", () => {
@@ -177,8 +186,11 @@ Final exam is December 10, 2026 at 1:00 PM.`
       status.style.color = "var(--danger)";
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      status.textContent = "File is too large. Please choose a document smaller than 10 MB.";
+    const maxBytes = name.endsWith(".pdf") ? 3 * 1024 * 1024 : 200 * 1024;
+    if (file.size > maxBytes) {
+      status.textContent = name.endsWith(".pdf")
+        ? "File is too large. Please choose a PDF no larger than 3 MB."
+        : "File is too large. Please choose a text file no larger than 200 KB.";
       status.style.color = "var(--danger)";
       return;
     }
@@ -186,7 +198,6 @@ Final exam is December 10, 2026 at 1:00 PM.`
     status.textContent = `Selected: ${file.name} — processing document...`;
     pendingSource = { kind: "file", file };
     pendingIsSample = false;
-    pendingPdfText = "";
   }
 
   function inferCourseName(text) {
@@ -205,8 +216,8 @@ Final exam is December 10, 2026 at 1:00 PM.`
     document.getElementById("pasted-text").value = SAMPLE_SYLLABI[courseName];
     pendingSource = { kind: "text", text: SAMPLE_SYLLABI[courseName] };
     pendingIsSample = true;
-    pendingPdfText = "";
     document.getElementById("file-status").textContent = `Sample loaded: ${courseName}`;
+    document.getElementById("source-type").value = "new-syllabus";
     showToast("Sample syllabus loaded.");
   }
 
@@ -215,61 +226,98 @@ Final exam is December 10, 2026 at 1:00 PM.`
     const pasted = document.getElementById("pasted-text");
     const status = document.getElementById("file-status");
     let text = pasted.value.trim();
-    let sourceType = "text";
-
-    if (pendingSource && pendingSource.kind === "file") {
-      sourceType = pendingSource.file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "txt";
+    let source = text ? { kind: "text", text } : null;
+    const file = pendingSource && pendingSource.kind === "file" ? pendingSource.file : null;
+    if (file) {
+      const isPdf = file.name.toLowerCase().endsWith(".pdf");
+      source = isPdf ? { kind: "pdf", base64: "", pageCount: null } : null;
     }
 
-    if (!text && (!pendingSource || pendingSource.kind !== "file")) {
+    if (!source && !file) {
       status.textContent = "Add a PDF, TXT file, or paste syllabus text before processing.";
       status.style.color = "var(--danger)";
       return;
     }
 
-    if (!pendingIsSample && !pendingPaymentApproved && data.syllabiProcessed >= FREE_UPLOADS) {
+    const sourceType = document.getElementById("source-type").value;
+    const countsAsSyllabus = sourceType !== "instructor-announcement" && !pendingIsSample;
+    if (countsAsSyllabus && !pendingPaymentApproved && data.syllabiProcessed >= FREE_UPLOADS) {
       openPaymentModal();
       return;
     }
 
     status.style.color = "var(--muted)";
-    status.textContent = "Processing locally...";
+    status.textContent = "Running two independent AI scans and checking discrepancies...";
     const processButton = document.getElementById("process-syllabus");
     processButton.disabled = true;
 
     try {
-      if (pendingSource && pendingSource.kind === "file") {
-        if (sourceType === "pdf") {
-          text = await extractPdfText(pendingSource.file);
+      let pdfText = "";
+      if (file) {
+        if (file.name.toLowerCase().endsWith(".pdf")) {
+          if (file.size > 3 * 1024 * 1024) throw new Error("PDF files must be 3 MB or smaller.");
+          const metadata = await extractPdfMetadata(file);
+          pdfText = metadata.text;
+          source = {
+            kind: "pdf",
+            base64: await fileToBase64(file),
+            pageCount: metadata.pageCount
+          };
         } else {
-          text = await pendingSource.file.text();
+          if (file.size > 200 * 1024) throw new Error("Text files must be 200 KB or smaller.");
+          text = await file.text();
+          source = { kind: "text", text };
         }
-        if (!text.trim()) throw new Error("No readable text was found.");
       }
 
-      const courseName = courseInput.value.trim() || inferCourseName(text);
+      if (pendingIsSample && pendingSource) source = { kind: "text", text: pendingSource.text };
+      const courseName = courseInput.value.trim() || inferCourseName(text || pdfText);
       if (!courseName) {
         throw new Error("Enter a course name or include a course title in the syllabus.");
       }
       courseInput.value = courseName;
       const yearSelect = document.getElementById("academic-year");
       const selectedYear = yearSelect.value ? Number(yearSelect.value) : null;
-      reviewEvents = extractDeadlines(text, courseName, selectedYear);
+      const response = await fetch(`${API_BASE_URL}/api/scan`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getSessionToken()}`
+        },
+        body: JSON.stringify({ source, courseName, selectedYear, sourceType })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        clearAccess();
+        openAccessModal();
+        throw new Error("Your demo session expired. Sign in again to scan.");
+      }
+      if (!response.ok) throw new Error(result.error || "The syllabus could not be scanned.");
+
+      reviewEvents = (result.deadlines || []).map(event => ({
+        ...event,
+        course: courseName,
+        selected: Boolean(event.selected),
+        citations: Array.isArray(event.citations) ? event.citations : []
+      }));
+      applyExistingDeadlineChanges(reviewEvents, courseName, sourceType);
+      renderScanNotices(result.missing || []);
       renderReview();
-      status.textContent = `${sourceType === "pdf" ? "PDF" : "Document"} processed locally — review the results below.`;
-      showToast(reviewEvents.length ? `${reviewEvents.length} deadline(s) found.` : "No confident deadlines found. Add them manually.");
+      status.textContent = "AI scan complete — review evidence and changes before approving.";
+      showToast(reviewEvents.length ? `${reviewEvents.length} deadline(s) ready for review.` : "No dated deadlines found. See the scan notes.");
     } catch (error) {
       status.textContent = error.message || "The document could not be processed.";
       status.style.color = "var(--danger)";
       reviewEvents = [];
+      renderScanNotices([]);
       renderReview();
     } finally {
       processButton.disabled = false;
     }
   }
 
-  async function extractPdfText(file) {
-    if (!window.pdfjsLib) throw new Error("PDF processing library is unavailable. Paste the text or use a TXT file.");
+  async function extractPdfMetadata(file) {
+    if (!window.pdfjsLib) return { pageCount: null, text: "" };
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const buffer = await file.arrayBuffer();
     const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
@@ -279,121 +327,17 @@ Final exam is December 10, 2026 at 1:00 PM.`
       const content = await page.getTextContent();
       fullText += content.items.map(item => item.str).join(" ") + "\n";
     }
-    return fullText.trim();
+    return { pageCount: pdf.numPages, text: fullText.trim() };
   }
 
-  const MONTHS = {
-    jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
-    may: 4, jun: 5, june: 5, jul: 6, july: 6, aug: 7, august: 7,
-    sep: 8, sept: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10,
-    dec: 11, december: 11
-  };
-
-  function extractDeadlines(text, courseName, selectedYear) {
-    const events = [];
-    const lines = text.split(/\r?\n|(?<=\.)\s+(?=[A-Z])/).map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean);
-    const keywordPattern = /(assignment|midterm|final\s*exam|final examination|exam|quiz|group project|project|presentation|paper|essay|test)/i;
-
-    lines.forEach(line => {
-      if (!keywordPattern.test(line)) return;
-      const dateMatch = findDate(line, selectedYear);
-      if (!dateMatch) return;
-      let category = "other";
-      if (/midterm/i.test(line)) category = "midterm";
-      else if (/final\s*(exam|examination)|final/i.test(line)) category = "final";
-      else if (/quiz|test/i.test(line)) category = "quiz";
-      else if (/group project|project/i.test(line) && /presentation/i.test(line)) category = "presentation";
-      else if (/group project|project/i.test(line)) category = "project";
-      else if (/presentation/i.test(line)) category = "presentation";
-      else if (/assignment|paper|essay/i.test(line)) category = "assignment";
-
-      const title = cleanEventTitle(line);
-      if (!title) return;
-      events.push({
-        id: uid("review"),
-        course: courseName,
-        title,
-        date: dateMatch.date,
-        time: dateMatch.time,
-        category,
-        selected: true
-      });
-    });
-
-    const unique = [];
-    const seen = new Set();
-    events.forEach(event => {
-      const key = `${event.title.toLowerCase()}-${event.date}-${event.time || ""}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        unique.push(event);
-      }
-    });
-    return unique;
-  }
-
-  function findDate(line, selectedYear) {
-    let match = line.match(/\b(January|February|March|April|May|June|July|August|September|Sept|October|November|December)\b\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(\d{4}))?/i);
-    if (match) {
-      const month = MONTHS[match[1].toLowerCase()];
-      const day = Number(match[2]);
-      let year = match[3] ? Number(match[3]) : (selectedYear || inferYear(month));
-      const date = formatISO(year, month, day);
-      if (!date) return null;
-      return { date, time: findTime(line) };
+  async function fileToBase64(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
     }
-    match = line.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/);
-    if (match) {
-      const month = Number(match[1]) - 1;
-      const day = Number(match[2]);
-      let year = match[3] ? normalizeYear(match[3]) : (selectedYear || inferYear(month));
-      const date = formatISO(year, month, day);
-      if (!date) return null;
-      return { date, time: findTime(line) };
-    }
-    return null;
-  }
-
-  function inferYear(month) {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    let year = now.getFullYear();
-    if (month < currentMonth - 2) year += 1;
-    return year;
-  }
-
-  function normalizeYear(value) {
-    let year = Number(value);
-    if (year < 100) year += 2000;
-    return year;
-  }
-
-  function formatISO(year, month, day) {
-    if (!year || month < 0 || month > 11 || day < 1 || day > 31) return null;
-    const date = new Date(year, month, day);
-    if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null;
-    return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  }
-
-  function findTime(line) {
-    const match = line.match(/\b(\d{1,2})(:\d{2})?\s*(AM|PM)\b/i);
-    if (!match) return "";
-    let hour = Number(match[1]);
-    const minutes = match[2] ? match[2].slice(1) : "00";
-    const period = match[3].toUpperCase();
-    if (period === "PM" && hour !== 12) hour += 12;
-    if (period === "AM" && hour === 12) hour = 0;
-    return `${String(hour).padStart(2, "0")}:${minutes}`;
-  }
-
-  function cleanEventTitle(line) {
-    let title = line
-      .replace(/\b(?:due|is due|scheduled|on|for)\b.*$/i, "")
-      .replace(/[:\-]\s*$/, "")
-      .replace(/\b(Fall|Winter|Spring|Summer)\b.*$/i, "")
-      .trim();
-    if (title.length > 90) title = title.slice(0, 90);
-    return title || "Academic deadline";
+    return btoa(binary);
   }
 
   function renderReview() {
@@ -404,35 +348,58 @@ Final exam is December 10, 2026 at 1:00 PM.`
     if (!reviewEvents.length) {
       empty.hidden = false;
       wrap.hidden = true;
-      empty.querySelector("h3").textContent = "No confident matches";
-      empty.querySelector("p").textContent = "No deadline could be identified confidently. Try clearer text or add the deadline manually.";
-      empty.hidden = false;
+      empty.querySelector("h3").textContent = "No dated deadlines found";
+      empty.querySelector("p").textContent = "Review the scan notes for deadlines without dates. No dates were added automatically.";
       return;
     }
     empty.hidden = true;
     wrap.hidden = false;
-    body.innerHTML = reviewEvents.map((event, index) => `
-      <tr>
+    body.innerHTML = reviewEvents.map((event, index) => {
+      const status = event.duplicateOf ? "duplicate" : event.status || "tentative";
+      const citations = event.citations || [];
+      const evidence = event.options
+        ? `<select class="review-conflict-choice" data-index="${index}" aria-label="Choose a date to resolve the conflict"><option value="">Choose a date to resolve</option>${event.options.map((option, optionIndex) => `<option value="${optionIndex}">${escapeHTML(option.date)}${option.time ? ` ${escapeHTML(option.time)}` : ""}</option>`).join("")}</select>${event.options.map(option => (option.citations || []).map(citation => `<blockquote>${escapeHTML(citation.quote)}${citation.page ? ` <strong>· p. ${citation.page}</strong>` : ""}</blockquote>`).join("")).join("")}`
+        : citations.length
+          ? `<details><summary>${citations.length} source quote${citations.length === 1 ? "" : "s"}</summary>${citations.map(citation => `<blockquote>“${escapeHTML(citation.quote)}”${citation.page ? ` <strong>· p. ${citation.page}</strong>` : ""}</blockquote>`).join("")}</details>`
+          : "No source quotation could be verified.";
+      const changeNote = event.changeFrom
+        ? `<span class="change-note">Updates ${escapeHTML(event.previousDate)} → ${escapeHTML(event.date)}</span>`
+        : event.duplicateOf
+          ? '<span class="change-note">Already in calendar</span>'
+          : "";
+      return `<tr>
         <td><input type="checkbox" class="review-select" data-index="${index}" ${event.selected ? "checked" : ""} aria-label="Select ${escapeHTML(event.title)}"></td>
         <td><input type="text" class="review-course" data-index="${index}" value="${escapeHTML(event.course)}" aria-label="Course name"></td>
         <td><input type="text" class="review-title" data-index="${index}" value="${escapeHTML(event.title)}" aria-label="Event title"></td>
-        <td><input type="date" class="review-date" data-index="${index}" value="${event.date}" aria-label="Event date"></td>
-        <td><input type="time" class="review-time" data-index="${index}" value="${event.time || ""}" aria-label="Event time"></td>
+        <td><input type="date" class="review-date" data-index="${index}" value="${escapeHTML(event.date || "")}" aria-label="Event date"></td>
+        <td><input type="time" class="review-time" data-index="${index}" value="${escapeHTML(event.time || "")}" aria-label="Event time"></td>
         <td><select class="review-category" data-index="${index}" aria-label="Event category">${categoryOptions(event.category)}</select></td>
-        <td><button class="row-delete" type="button" data-delete-index="${index}" aria-label="Delete ${escapeHTML(event.title)}">×</button></td>
-      </tr>`).join("");
+        <td><span class="review-status ${escapeHTML(status)}">${escapeHTML(status)}</span>${changeNote}</td>
+        <td class="evidence-cell">${evidence}</td>
+        <td><button class="row-delete" type="button" data-delete-index="${index}" aria-label="Remove ${escapeHTML(event.title)}">×</button></td>
+      </tr>`;
+    }).join("");
 
     body.querySelectorAll(".review-select").forEach(input => input.addEventListener("change", () => {
       reviewEvents[Number(input.dataset.index)].selected = input.checked;
     }));
     body.querySelectorAll(".review-course").forEach(input => input.addEventListener("change", () => {
-      reviewEvents[Number(input.dataset.index)].course = input.value.trim();
+      const event = reviewEvents[Number(input.dataset.index)];
+      event.course = input.value.trim();
+      refreshReviewMatch(event);
+      renderReview();
     }));
     body.querySelectorAll(".review-title").forEach(input => input.addEventListener("change", () => {
-      reviewEvents[Number(input.dataset.index)].title = input.value.trim();
+      const event = reviewEvents[Number(input.dataset.index)];
+      event.title = input.value.trim();
+      refreshReviewMatch(event);
+      renderReview();
     }));
     body.querySelectorAll(".review-date").forEach(input => input.addEventListener("change", () => {
-      reviewEvents[Number(input.dataset.index)].date = input.value;
+      const event = reviewEvents[Number(input.dataset.index)];
+      event.date = input.value;
+      refreshReviewMatch(event);
+      renderReview();
     }));
     body.querySelectorAll(".review-time").forEach(input => input.addEventListener("change", () => {
       reviewEvents[Number(input.dataset.index)].time = input.value;
@@ -440,10 +407,97 @@ Final exam is December 10, 2026 at 1:00 PM.`
     body.querySelectorAll(".review-category").forEach(input => input.addEventListener("change", () => {
       reviewEvents[Number(input.dataset.index)].category = input.value;
     }));
+    body.querySelectorAll(".review-conflict-choice").forEach(input => input.addEventListener("change", () => {
+      if (input.value === "") return;
+      const event = reviewEvents[Number(input.dataset.index)];
+      const option = event.options[Number(input.value)];
+      if (!option) return;
+      event.date = option.date;
+      event.time = option.time || "";
+      event.citations = option.citations || [];
+      delete event.options;
+      event.status = "tentative";
+      event.manuallyResolved = true;
+      event.selected = true;
+      refreshReviewMatch(event);
+      renderReview();
+    }));
     body.querySelectorAll("[data-delete-index]").forEach(button => button.addEventListener("click", () => {
       reviewEvents.splice(Number(button.dataset.deleteIndex), 1);
       renderReview();
     }));
+  }
+
+  function renderScanNotices(missing) {
+    const container = document.getElementById("scan-notices");
+    if (!container) return;
+    container.innerHTML = missing.map(item => {
+      const citations = (item.citations || []).map(citation =>
+        `“${escapeHTML(citation.quote)}”${citation.page ? ` · p. ${citation.page}` : ""}`
+      ).join(" / ");
+      return `<p>No date identified for <strong>${escapeHTML(item.title)}</strong>. ${citations || "Check the source and add the date manually if known."}</p>`;
+    }).join("");
+  }
+
+  function comparisonText(value) {
+    return String(value || "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function identifyDeadlineChanges(events, existingEvents, course, sourceType) {
+    const normalizedCourse = comparisonText(course);
+    return events.map(event => {
+      event.course = course;
+      if (!event.date || event.status === "conflicting") return event;
+      const candidates = existingEvents.filter(item =>
+        comparisonText(item.course) === normalizedCourse &&
+        (comparisonText(item.title) === comparisonText(event.title) ||
+          comparisonText(item.title).includes(comparisonText(event.title)) ||
+          comparisonText(event.title).includes(comparisonText(item.title)))
+      );
+      const exactMatches = candidates.filter(item =>
+        comparisonText(item.title) === comparisonText(event.title)
+      );
+      const possibleMatches = exactMatches.length ? exactMatches : candidates;
+      const existing = possibleMatches.find(item => item.date === event.date) ||
+        (possibleMatches.length === 1 ? possibleMatches[0] : null);
+      if (!existing) return event;
+      if (existing.date === event.date) {
+        event.duplicateOf = existing.id;
+        event.selected = false;
+      } else if (sourceType === "updated-syllabus" || sourceType === "instructor-announcement") {
+        event.changeFrom = existing.id;
+        event.previousDate = existing.date;
+      }
+      return event;
+    });
+  }
+
+  function validISODate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+    if (!match) return false;
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    return date.getUTCFullYear() === Number(match[1]) &&
+      date.getUTCMonth() === Number(match[2]) - 1 &&
+      date.getUTCDate() === Number(match[3]);
+  }
+
+  function applyExistingDeadlineChanges(events, course, sourceType) {
+    events.forEach(event => {
+      event.course = course;
+      refreshReviewMatch(event, sourceType);
+      if (event.status === "verified") event.selected = !event.duplicateOf;
+      if (event.status === "tentative") event.selected = false;
+    });
+  }
+
+  function refreshReviewMatch(event, sourceType = document.getElementById("source-type").value) {
+    delete event.duplicateOf;
+    delete event.changeFrom;
+    delete event.previousDate;
+    if (event.date && event.status !== "conflicting") {
+      identifyDeadlineChanges([event], data.events, event.course, sourceType);
+    }
+    if (event.duplicateOf) event.selected = false;
   }
 
   function categoryOptions(selected) {
@@ -456,15 +510,18 @@ Final exam is December 10, 2026 at 1:00 PM.`
     const selectAll = document.getElementById("select-all");
     if (selectAll) selectAll.addEventListener("change", () => {
       document.querySelectorAll(".review-select").forEach(input => {
-        input.checked = selectAll.checked;
-        reviewEvents[Number(input.dataset.index)].selected = selectAll.checked;
+        const event = reviewEvents[Number(input.dataset.index)];
+        const canSelect = event.status !== "conflicting" && !event.duplicateOf && Boolean(event.date);
+        input.checked = selectAll.checked && canSelect;
+        event.selected = input.checked;
       });
     });
     const add = document.getElementById("add-deadline");
     if (add) add.addEventListener("click", () => {
       reviewEvents.push({
         id: uid("review"), course: document.getElementById("course-name").value.trim() || "Untitled course",
-        title: "New deadline", date: new Date().toISOString().slice(0, 10), time: "", category: "assignment", selected: true
+        title: "New deadline", date: "", time: "", category: "assignment",
+        status: "tentative", citations: [], selected: false
       });
       renderReview();
     });
@@ -478,41 +535,66 @@ Final exam is December 10, 2026 at 1:00 PM.`
       showToast("Select at least one deadline to approve.");
       return;
     }
-    const invalid = selected.find(event => !event.course.trim() || !event.title.trim() || !event.date);
+    if (selected.some(event => event.status === "conflicting")) {
+      showToast("Resolve each conflicting date manually before approving it.");
+      return;
+    }
+    if (selected.some(event => event.duplicateOf)) {
+      showToast("Already-added deadlines cannot be imported twice.");
+      return;
+    }
+    const invalid = selected.find(event =>
+      !event.course.trim() || !event.title.trim() || !validISODate(event.date)
+    );
     if (invalid) {
-      showToast("Course, title, and date are required.");
+      showToast("Course, title, and a valid date are required.");
       return;
     }
     selected.forEach(event => {
+      if (event.changeFrom) {
+        data.events = data.events.filter(existing => existing.id !== event.changeFrom);
+      }
+      const duplicate = data.events.some(existing =>
+        comparisonText(existing.course) === comparisonText(event.course) &&
+        comparisonText(existing.title) === comparisonText(event.title) &&
+        existing.date === event.date
+      );
+      if (duplicate) return;
       data.events.push({
         id: uid("event"), course: event.course.trim(), title: event.title.trim(),
-        date: event.date, time: event.time || "", category: event.category
+        date: event.date, time: event.time || "", category: event.category,
+        verificationStatus: event.status, citations: event.citations || []
       });
       if (!data.courses.includes(event.course.trim())) data.courses.push(event.course.trim());
     });
 
-    if (!pendingIsSample) {
+    const sourceType = document.getElementById("source-type").value;
+    if (!pendingIsSample && sourceType !== "instructor-announcement") {
       data.syllabiProcessed += 1;
-      data.uploadHistory.push({
-        name: pendingSource && pendingSource.file ? pendingSource.file.name : "Pasted syllabus",
-        course: document.getElementById("course-name").value.trim(),
-        date: new Date().toISOString(),
-        status: "approved"
-      });
     }
+    data.uploadHistory.push({
+      name: pendingSource && pendingSource.file ? pendingSource.file.name :
+        sourceType === "instructor-announcement" ? "Instructor announcement" : "Pasted syllabus",
+      course: document.getElementById("course-name").value.trim(),
+      sourceType,
+      date: new Date().toISOString(),
+      status: "approved"
+    });
     saveData();
     reviewEvents = [];
     pendingSource = null;
     pendingIsSample = false;
     pendingPaymentApproved = false;
     document.getElementById("pasted-text").value = "";
-    document.getElementById("file-status").textContent = pendingIsSample ? "No file selected" : "No file selected";
+    document.getElementById("file-input").value = "";
+    document.getElementById("file-status").textContent = "No file selected";
+    renderScanNotices([]);
     document.getElementById("review-empty").hidden = false;
     document.getElementById("review-empty").querySelector("h3").textContent = "Ready for review";
     document.getElementById("review-empty").querySelector("p").textContent = "Extracted deadlines will appear here. Nothing is added to your calendar until you approve it.";
     document.getElementById("review-table-wrap").hidden = true;
     renderAll();
-    showToast(`${selected.length} deadline(s) added to your calendar.`);
+    showToast(`${selected.length} deadline(s) approved for your calendar.`);
   }
 
   function openPaymentModal() {
@@ -521,6 +603,85 @@ Final exam is December 10, 2026 at 1:00 PM.`
 
   function closeModal(modal) {
     modal.hidden = true;
+  }
+
+  function getSessionToken() {
+    if (sessionToken) return sessionToken;
+    try {
+      return sessionStorage.getItem(ACCESS_TOKEN_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function clearAccess() {
+    sessionToken = "";
+    try {
+      sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+      sessionStorage.removeItem(ACCESS_EXPIRY_KEY);
+    } catch {
+      // The in-memory token is still cleared when browser storage is unavailable.
+    }
+    document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
+      element.hidden = true;
+    });
+  }
+
+  function openAccessModal() {
+    const modal = document.getElementById("access-modal");
+    if (modal) modal.hidden = false;
+  }
+
+  function initAccess() {
+    const form = document.getElementById("access-form");
+    let expiry = 0;
+    let savedToken = "";
+    try {
+      expiry = Number(sessionStorage.getItem(ACCESS_EXPIRY_KEY) || 0);
+      savedToken = sessionStorage.getItem(ACCESS_TOKEN_KEY) || "";
+    } catch {
+      clearAccess();
+    }
+    const authorized = savedToken && expiry > Date.now();
+    document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
+      element.hidden = !authorized;
+    });
+    if (authorized) {
+      sessionToken = savedToken;
+      return;
+    }
+    clearAccess();
+    openAccessModal();
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const password = document.getElementById("access-password").value;
+      const error = document.getElementById("access-error");
+      const submit = document.getElementById("access-submit");
+      error.textContent = "";
+      submit.disabled = true;
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/auth`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Sign-in failed.");
+        sessionToken = result.token;
+        const expiresAt = Date.now() + result.expiresIn * 1000;
+        sessionStorage.setItem(ACCESS_TOKEN_KEY, sessionToken);
+        sessionStorage.setItem(ACCESS_EXPIRY_KEY, String(expiresAt));
+        document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
+          element.hidden = false;
+        });
+        closeModal(document.getElementById("access-modal"));
+        document.getElementById("access-password").value = "";
+      } catch (requestError) {
+        error.textContent = requestError.message || "Sign-in service is unavailable.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
   }
 
   function initModals() {
@@ -791,6 +952,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
   }
 
   function init() {
+    initAccess();
     initNavigation();
     initAcademicYear();
     initUpload();
@@ -807,6 +969,10 @@ Final exam is December 10, 2026 at 1:00 PM.`
   });
 
   if (typeof window !== "undefined") {
-    window.StudySync = { extractDeadlines, exportICS };
+    window.StudySync = {
+      exportICS,
+      identifyDeadlineChanges,
+      validISODate
+    };
   }
 })();

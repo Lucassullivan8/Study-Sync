@@ -1,48 +1,59 @@
 # Study Sync
 
-Study Sync is a static, browser-based prototype for organizing university deadlines. It turns PDF, TXT, or pasted syllabus text into reviewable calendar events and exports approved deadlines as `.ics` files for Google Calendar, Apple Calendar, or Microsoft Outlook.
+Study Sync turns course syllabi and instructor announcements into reviewable academic calendar events. The static website remains compatible with GitHub Pages; its private Gemini API runs as Vercel serverless functions.
 
 ## Features
 
-- Responsive homepage and student dashboard
-- Local PDF text extraction with PDF.js
-- TXT and pasted-text syllabus processing
-- Confidence-based deadline extraction with manual review
-- Editable monthly calendar with course and category filters
-- Standard `.ics` calendar export
-- Two-free-syllabi demo pricing model with simulated payments
-- LocalStorage persistence and demo reset
-- PDF, TXT, and sample-syllabus demonstration support
+- Responsive homepage, student dashboard, and existing Study Sync branding
+- Two independent Google Gemini PDF/text scans, with a third source recheck for discrepancies
+- Date validation, quoted evidence, PDF page references, and verified/tentative/conflicting review states
+- Manual approval for deadline imports and instructor-announcement calendar updates
+- Duplicate prevention, monthly calendar, filters, and `.ics` export
+- First two syllabi free, then a clearly labeled $0.99 CAD demo payment flow per syllabus
+- Browser-local calendar data; uploaded documents are sent for scanning but are not stored by Study Sync
+- Password-protected demo and shared server-side scan/sign-in rate limits
 
-## Publish with GitHub Pages
+## Publish the website on GitHub Pages
 
 1. Push `index.html`, `dashboard.html`, `style.css`, `script.js`, and `README.md` to the repository's default branch.
-2. Open the repository on GitHub.
-3. Select **Settings > Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select the default branch and the `/ (root)` folder, then choose **Save**.
-6. After GitHub finishes deployment, open the published Pages URL.
+2. Open **Settings > Pages** on GitHub.
+3. Under **Build and deployment**, choose **Deploy from a branch**, select the default branch and `/ (root)`, then save.
+4. The GitHub Pages site can continue using its existing URL. The dashboard calls the Vercel API at `https://studysyncbsad281.vercel.app`.
 
-All application paths are relative, so the site can also work from a repository subpath.
+## Deploy the API on Vercel
 
-## Classroom demonstration
+Import this repository into Vercel with the repository root as the project root. Add the following **server-side environment variables** in **Project Settings > Environment Variables**, then redeploy:
 
-1. Open `dashboard.html`.
-2. Choose **Load sample syllabus** and select **Process syllabus**.
-3. Review or edit a deadline in the table.
-4. Choose **Approve and Add to Calendar**.
-5. Open **Calendar** to view, filter, edit, delete, and export deadlines.
-6. Repeat with a second syllabus to demonstrate both free uploads.
-7. Start processing a third real syllabus to display the $0.99 CAD demo payment modal.
-8. Use **Continue with Demo Payment** to demonstrate the approved payment flow.
-9. Use **Reset Demo** to clear all local data and restore two free uploads.
+| Variable | Required value |
+| --- | --- |
+| `GEMINI_API_KEY` | The Gemini API key. Keep it only in Vercel; never add it to the static files. |
+| `DEMO_PASSWORD` | A strong password distributed only to authorized demo users. |
+| `SESSION_SECRET` | A random secret of at least 32 characters used to sign short-lived access tokens. |
+| `UPSTASH_REDIS_REST_URL` | The REST URL for an Upstash Redis database. |
+| `UPSTASH_REDIS_REST_TOKEN` | The matching Upstash Redis REST token. |
+| `ALLOWED_ORIGINS` | Optional comma-separated exact origins. Defaults to `https://lucassullivan8.github.io,https://studysyncbsad281.vercel.app`. Include any custom GitHub Pages or Vercel domain that hosts the site. Do not include URL paths or trailing slashes. |
 
-Sample syllabi do not consume free uploads. Cancelled uploads, processing failures, and pasted-text demos do not count as approved syllabus uploads.
+Create a free Upstash Redis database and use its REST URL/token for the two Redis variables. Shared Redis rate limits are required; sign-in and scanning fail closed if the rate-limit service is missing or unavailable. The demo allows ten sign-in attempts per IP per 15 minutes, five scans per IP per hour, and 30 scans total per hour. A scan uses two Gemini requests and one additional request when rechecking discrepancies.
 
-## Technical limitations
+Use the Gemini API key configured in Vercel as `GEMINI_API_KEY`. The API uses `gemini-2.5-flash` for inline PDF analysis and text extraction. Gemini availability, free-tier eligibility, quotas, and pricing depend on Google's current account and region settings.
 
-- PDF.js is loaded from a pinned CDN; an internet connection is required for PDF extraction.
-- Scanned or image-only PDFs may have no extractable text and require manual entry.
-- Extraction uses conservative text patterns and does not infer dates that cannot be associated confidently with a deadline.
-- Payment is a clearly labeled simulation. No payment information is collected and no real charge occurs.
-- Data is stored only in browser localStorage and is not synchronized across devices or browsers.
+The API has a 3 MB PDF limit and a 200 KB text limit to stay below Vercel's request-body cap. The API key and demo password are never included in the browser code. Documents are processed in memory for the request and are not saved to local or remote storage by Study Sync. Gemini requests are subject to Google's service and data terms.
+
+## Test
+
+Run the dependency-free scanner and calendar-change tests with:
+
+```sh
+node --test test/scanner.test.js
+```
+
+## Demo flow and pricing
+
+1. Open `dashboard.html` and sign in with the Vercel `DEMO_PASSWORD`.
+2. Use **Load sample syllabus** or upload a PDF/TXT file, then choose **Process syllabus**.
+3. Review each deadline's status and source quotation/page. Conflicts require a manual date choice; tentative dates are not preselected.
+4. For an updated syllabus or instructor announcement, review the proposed date replacement and approve it to replace the old calendar event.
+5. Approve selected events to add them to the calendar, then export `.ics` as before.
+6. The first two approved syllabus uploads are free. Further syllabus uploads show the existing $0.99 CAD simulated payment. Instructor announcements do not count as additional syllabi; no actual payment is collected.
+
+Sample syllabi do not count toward the free-upload allowance. Calendar events, upload counts, and demo payment records stay in the current browser's localStorage and are not synchronized between devices.
