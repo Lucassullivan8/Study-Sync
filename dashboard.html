@@ -16,7 +16,7 @@
     <nav aria-label="Dashboard navigation">
       <a class="dashboard-home-link" href="index.html"><span aria-hidden="true">↖</span> Back to home</a>
       <span class="header-divider" aria-hidden="true"></span>
-      <span class="semester-status"><i></i> FALL SEMESTER</span>
+      <span class="semester-status"><i></i> <span id="semester-status-label">ACADEMIC WORKSPACE</span></span>
       <button class="icon-button" id="notifications-button" type="button" aria-label="Notifications">⌁</button>
       <div class="user-avatar" aria-label="Student profile">J</div>
     </nav>
@@ -26,7 +26,7 @@
     <aside class="dashboard-sidebar" aria-label="Dashboard sections">
       <div class="sidebar-top">
         <p class="sidebar-caption">YOUR SPACE</p>
-        <div class="sidebar-workspace"><span class="workspace-mark">F</span><span><strong>Fall semester</strong><small>My academic workspace</small></span><i>⌄</i></div>
+        <div class="sidebar-workspace"><span class="workspace-mark" id="workspace-mark">A</span><span><strong id="workspace-semester">Academic workspace</strong><small>My academic workspace</small></span><i>⌄</i></div>
         <p class="sidebar-caption sidebar-caption-sections">GET THINGS DONE</p>
         <button class="sidebar-link active" data-target="overview" type="button"><span aria-hidden="true">⌂</span><span>Overview</span><i>↗</i></button>
         <button class="sidebar-link" data-target="upload" type="button"><span aria-hidden="true">＋</span><span>Add syllabus</span></button>
@@ -41,7 +41,7 @@
     <div class="dashboard-content">
       <section id="overview" class="dashboard-section">
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">YOUR FALL SEMESTER <span>·</span> YOUR OVERVIEW</p><h1>Make room for <em>the good part.</em></h1><p class="dashboard-intro">Here’s your semester, all in one place. Take it one deadline at a time.</p></div>
+          <div><p class="section-kicker"><span id="overview-semester">YOUR ACADEMIC WORKSPACE</span> <span>·</span> YOUR OVERVIEW</p><h1>Make room for <em>the good part.</em></h1><p class="dashboard-intro">Here’s your semester, all in one place. Take it one deadline at a time.</p></div>
           <button class="button" id="quick-upload" type="button"><span>＋</span> Add a syllabus</button>
         </div>
 
@@ -211,7 +211,8 @@
       <input type="hidden" id="edit-event-id">
       <label>Course name<input id="edit-course" type="text"></label>
       <label>Event title<input id="edit-title" type="text"></label>
-      <div class="modal-form-row"><label>Date<input id="edit-date" type="date"></label><label>Start time<input id="edit-time" type="time"></label><label>End time<input id="edit-end-time" type="time"></label></div>
+      <div class="modal-form-row"><label>Date<input id="edit-date" type="date"></label><label>Start or due time<input id="edit-time" type="time"></label><label>End time<input id="edit-end-time" type="time"></label></div>
+      <label>Time zone (IANA, if stated)<input id="edit-timezone" type="text" placeholder="e.g. America/Halifax"></label>
       <label>Category<select id="edit-category"><option value="assignment">Assignment</option><option value="midterm">Midterm</option><option value="final">Final exam</option><option value="quiz">Quiz</option><option value="project">Project</option><option value="presentation">Presentation</option><option value="other">Other</option></select></label>
       <div class="modal-actions"><button class="button button-danger" id="delete-event" type="button">Delete</button><button class="button" id="save-event" type="button">Save changes</button></div>
     </section>

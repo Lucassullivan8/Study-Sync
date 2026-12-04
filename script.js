@@ -111,6 +111,32 @@ Final exam is December 10, 2026 at 1:00 PM.`
     });
   }
 
+  function workspaceSemesterLabel(courseDetails) {
+    const semesters = [...new Set(courseDetails
+      .map(course => {
+        const semester = typeof course.semester === "string" ? course.semester.trim() : "";
+        const year = typeof course.academicYear === "string" || Number.isInteger(course.academicYear)
+          ? String(course.academicYear).trim()
+          : "";
+        return [semester, year].filter(Boolean).join(" ");
+      })
+      .filter(Boolean))];
+    return semesters.length === 1 ? semesters[0] : "Academic workspace";
+  }
+
+  function renderWorkspaceSemester() {
+    const label = workspaceSemesterLabel(data.courseDetails);
+    const upperLabel = label.toUpperCase();
+    const workspace = document.getElementById("workspace-semester");
+    const status = document.getElementById("semester-status-label");
+    const mark = document.getElementById("workspace-mark");
+    const overview = document.getElementById("overview-semester");
+    if (workspace) workspace.textContent = label;
+    if (status) status.textContent = upperLabel;
+    if (mark) mark.textContent = label === "Academic workspace" ? "A" : label.charAt(0).toUpperCase();
+    if (overview) overview.textContent = `YOUR ${upperLabel}`;
+  }
+
   function normalizeCourseValue(value) {
     return comparisonText(value);
   }
@@ -755,7 +781,8 @@ Final exam is December 10, 2026 at 1:00 PM.`
       if (duplicate) return;
       data.events.push({
         id: uid("event"), course: event.course.trim(), title: event.title.trim(),
-        date: event.date, time: event.time || "", endTime: event.endTime || "", category: event.category,
+        date: event.date, time: event.time || "", endTime: event.endTime || "",
+        timeZone: event.timeZone || "", category: event.category,
         verificationStatus: event.status, citations: event.citations || []
       });
       if (!data.courses.includes(event.course.trim())) data.courses.push(event.course.trim());
@@ -845,6 +872,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
     document.getElementById("edit-date").value = event.date;
     document.getElementById("edit-time").value = event.time || "";
     document.getElementById("edit-end-time").value = event.endTime || "";
+    document.getElementById("edit-timezone").value = event.timeZone || "";
     document.getElementById("edit-category").value = event.category || "other";
     document.getElementById("event-modal").hidden = false;
   }
@@ -856,8 +884,14 @@ Final exam is December 10, 2026 at 1:00 PM.`
     const course = document.getElementById("edit-course").value.trim();
     const title = document.getElementById("edit-title").value.trim();
     const date = document.getElementById("edit-date").value;
+    const timeZone = document.getElementById("edit-timezone").value.trim();
     if (!course || !title || !date) {
       showToast("Course, title, and date are required.");
+      return;
+    }
+    if (timeZone && !isValidTimeZone(timeZone)) {
+      showToast("Enter a valid IANA time zone or leave it blank.");
+      document.getElementById("edit-timezone").focus();
       return;
     }
     event.course = course;
@@ -865,6 +899,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
     event.date = date;
     event.time = document.getElementById("edit-time").value;
     event.endTime = document.getElementById("edit-end-time").value;
+    event.timeZone = timeZone;
     event.category = document.getElementById("edit-category").value;
     if (!data.courses.includes(course)) data.courses.push(course);
     saveData();
@@ -917,6 +952,13 @@ Final exam is December 10, 2026 at 1:00 PM.`
     return `${display}:${String(minute).padStart(2, "0")} ${period}`;
   }
 
+  function calendarEventLabel(event) {
+    const time = event.time
+      ? formatTime(event.time) + (event.endTime ? `–${formatTime(event.endTime)}` : "") + " "
+      : "";
+    return `${time}${event.title}`;
+  }
+
   function initCalendar() {
     document.getElementById("prev-month").addEventListener("click", () => {
       calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1);
@@ -935,9 +977,9 @@ Final exam is December 10, 2026 at 1:00 PM.`
     });
     document.getElementById("export-events").addEventListener("click", () => exportICS(data.events, "Study-Sync-All"));
     document.getElementById("export-selected").addEventListener("click", () => {
-      const selected = data.events.filter(event => event.selectedForExport);
+      const selected = getSelectedEvents(data.events);
       if (!selected.length) {
-        showToast("Click calendar events to select them before exporting.");
+        showToast("Select events with the checkboxes before exporting.");
         return;
       }
       exportICS(selected, "Study-Sync-Selected");
@@ -995,12 +1037,23 @@ Final exam is December 10, 2026 at 1:00 PM.`
       );
       html += `<div class="calendar-day ${outside ? "outside" : ""} ${isToday ? "today" : ""}" role="gridcell">
         <div class="day-number">${date.getDate()}</div>
-        ${dayEvents.map(event => `<button type="button" class="calendar-event ${event.category || "other"}" data-open-event="${event.id}" title="${escapeHTML(event.title)}">${escapeHTML(event.time ? formatTime(event.time) + (event.endTime ? `–${formatTime(event.endTime)}` : "") + " " : "")}${escapeHTML(event.title)}</button>`).join("")}
+        ${dayEvents.map(event => `<div class="calendar-event-item">
+          <button type="button" class="calendar-event ${event.category || "other"}" data-open-event="${escapeHTML(event.id)}" title="Edit ${escapeHTML(event.title)}">${escapeHTML(calendarEventLabel(event))}</button>
+          <label class="calendar-event-select-label"><input type="checkbox" class="calendar-event-select" data-select-event="${escapeHTML(event.id)}" aria-label="Select ${escapeHTML(event.title)} for export" ${event.selectedForExport ? "checked" : ""}><span aria-hidden="true"></span></label>
+        </div>`).join("")}
       </div>`;
     }
     monthGrid.innerHTML = html;
     monthGrid.querySelectorAll("[data-open-event]").forEach(button => {
       button.addEventListener("click", () => openEventModal(button.dataset.openEvent));
+    });
+    monthGrid.querySelectorAll("[data-select-event]").forEach(input => {
+      input.addEventListener("change", () => {
+        const event = data.events.find(item => item.id === input.dataset.selectEvent);
+        if (!event) return;
+        event.selectedForExport = input.checked;
+        saveData();
+      });
     });
   }
 
@@ -1012,6 +1065,107 @@ Final exam is December 10, 2026 at 1:00 PM.`
     }
     return date.replace(/-/g, "");
   }
+  function getSelectedEvents(events) {
+    return events.filter(event => event.selectedForExport);
+  }
+
+  function isValidTimeZone(timeZone) {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function timeZoneOffsetMinutes(timestamp, timeZone) {
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date(timestamp));
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const localAsUTC = Date.UTC(
+      Number(values.year), Number(values.month) - 1, Number(values.day),
+      Number(values.hour), Number(values.minute), Number(values.second)
+    );
+    return Math.round((localAsUTC - timestamp) / 60000);
+  }
+
+  function formatUtcOffset(minutes) {
+    const sign = minutes < 0 ? "-" : "+";
+    const absolute = Math.abs(minutes);
+    return `${sign}${pad2(Math.floor(absolute / 60))}${pad2(absolute % 60)}`;
+  }
+
+  function timezoneDefinition(timeZone, events) {
+    const years = [...new Set(events
+      .filter(event => event.time && event.date)
+      .map(event => Number(event.date.slice(0, 4)))
+      .filter(Number.isInteger))];
+    if (!years.length) return [];
+    const transitions = new Map();
+    years.forEach(year => {
+      const start = Date.UTC(year - 1, 0, 1);
+      const end = Date.UTC(year + 2, 0, 1);
+      const interval = 6 * 60 * 60 * 1000;
+      let previous = start;
+      let previousOffset = timeZoneOffsetMinutes(previous, timeZone);
+      for (let cursor = previous + interval; cursor <= end; cursor += interval) {
+        const offset = timeZoneOffsetMinutes(cursor, timeZone);
+        if (offset !== previousOffset) {
+          let low = previous;
+          let high = cursor;
+          while (high - low > 60000) {
+            const middle = Math.floor((low + high) / 2 / 60000) * 60000;
+            if (timeZoneOffsetMinutes(middle, timeZone) === previousOffset) low = middle;
+            else high = middle;
+          }
+          const transitionAt = high;
+          const offsetTo = timeZoneOffsetMinutes(transitionAt, timeZone);
+          transitions.set(transitionAt, { transitionAt, offsetFrom: previousOffset, offsetTo });
+        }
+        previous = cursor;
+        previousOffset = offset;
+      }
+    });
+    const lines = ["BEGIN:VTIMEZONE", `TZID:${timeZone}`, `X-LIC-LOCATION:${timeZone}`];
+    for (const transition of [...transitions.values()].sort((a, b) => a.transitionAt - b.transitionAt)) {
+      const kind = transition.offsetTo > transition.offsetFrom ? "DAYLIGHT" : "STANDARD";
+      const localStart = new Date(transition.transitionAt + transition.offsetFrom * 60000);
+      const nameParts = new Intl.DateTimeFormat("en", {
+        timeZone,
+        timeZoneName: "short"
+      }).formatToParts(new Date(transition.transitionAt));
+      const zoneName = nameParts.find(part => part.type === "timeZoneName")?.value || timeZone;
+      lines.push(
+        `BEGIN:${kind}`,
+        `TZOFFSETFROM:${formatUtcOffset(transition.offsetFrom)}`,
+        `TZOFFSETTO:${formatUtcOffset(transition.offsetTo)}`,
+        `TZNAME:${escapeICS(zoneName)}`,
+        `DTSTART:${localStart.getUTCFullYear()}${pad2(localStart.getUTCMonth() + 1)}${pad2(localStart.getUTCDate())}T${pad2(localStart.getUTCHours())}${pad2(localStart.getUTCMinutes())}${pad2(localStart.getUTCSeconds())}`,
+        `END:${kind}`
+      );
+    }
+    if (!transitions.size) {
+      const offset = timeZoneOffsetMinutes(Date.UTC(2020, 0, 1), timeZone);
+      lines.push(
+        "BEGIN:STANDARD",
+        `TZOFFSETFROM:${formatUtcOffset(offset)}`,
+        `TZOFFSETTO:${formatUtcOffset(offset)}`,
+        `DTSTART:19700101T000000`,
+        "END:STANDARD"
+      );
+    }
+    lines.push("END:VTIMEZONE");
+    return lines;
+  }
+
   function escapeICS(value) {
     return String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
   }
@@ -1028,14 +1182,19 @@ Final exam is December 10, 2026 at 1:00 PM.`
   function buildICSContent(events) {
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
     let lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Study Sync//Academic Calendar//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+    const timeZones = [...new Set(events.filter(event => event.time && event.timeZone).map(event => event.timeZone))];
+    timeZones.forEach(timeZone => {
+      lines.push(...timezoneDefinition(timeZone, events.filter(event => event.timeZone === timeZone)));
+    });
     events.forEach(event => {
       const uidValue = `${event.id}@studysync.local`;
       lines.push("BEGIN:VEVENT");
       lines.push(`UID:${escapeICS(uidValue)}`);
       lines.push(`DTSTAMP:${stamp}`);
       if (event.time) {
-        lines.push(`DTSTART:${toICSDate(event.date, event.time)}`);
-        if (event.endTime) lines.push(`DTEND:${toICSDate(event.date, event.endTime)}`);
+        const datePrefix = event.timeZone ? `;TZID=${event.timeZone}` : "";
+        lines.push(`DTSTART${datePrefix}:${toICSDate(event.date, event.time)}`);
+        if (event.endTime) lines.push(`DTEND${datePrefix}:${toICSDate(event.date, event.endTime)}`);
       } else {
         lines.push(`DTSTART;VALUE=DATE:${toICSDate(event.date, "")}`);
         const date = new Date(`${event.date}T00:00:00`);
@@ -1070,6 +1229,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
   }
 
   function renderAll() {
+    renderWorkspaceSemester();
     renderStats();
     renderUpcoming();
     renderCourseFilters();
@@ -1084,6 +1244,10 @@ Final exam is December 10, 2026 at 1:00 PM.`
     initModals();
     initCalendar();
     renderAll();
+    if (window.location && window.location.hash === "#privacy") {
+      showSection("upload");
+      document.getElementById("privacy")?.scrollIntoView();
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -1095,7 +1259,10 @@ Final exam is December 10, 2026 at 1:00 PM.`
   if (typeof window !== "undefined") {
     window.StudySync = {
       buildICSContent,
+      calendarEventLabel,
       exportICS,
+      getSelectedEvents,
+      workspaceSemesterLabel,
       identifyDeadlineChanges,
       renderReview,
       resolveReviewConflict,

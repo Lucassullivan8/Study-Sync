@@ -39,10 +39,10 @@ The API has a 3 MB PDF limit and a 200 KB text limit to stay below Vercel's requ
 
 ## Test
 
-Run the dependency-free scanner and calendar-change tests with:
+Run the dependency-free scanner and calendar tests with:
 
 ```sh
-node --test test/scanner.test.js
+node --test test/*.test.js
 ```
 
 ## Demo flow and pricing
