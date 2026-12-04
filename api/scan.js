@@ -3,8 +3,9 @@
 const {
   applyCors,
   consumeRateLimit,
-  hasValidAccessToken,
-  isConfigured,
+  hasDemoPassword,
+  hasGeminiApiKey,
+  hasValidDemoPassword,
   requestIp,
   sendJson
 } = require("../server/security");
@@ -28,23 +29,18 @@ module.exports = async function handler(req, res) {
   }
   if (!originAllowed) return sendJson(res, 403, { error: "Origin is not allowed." });
   if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed." });
-  if (!isConfigured() || !process.env.GEMINI_API_KEY) {
+  if (!hasDemoPassword() || !hasGeminiApiKey()) {
     return sendJson(res, 503, { error: "The syllabus scan service is not configured." });
   }
-  if (!hasValidAccessToken(req)) {
+  if (!hasValidDemoPassword(req)) {
     return sendJson(res, 401, { error: "Sign in to use the syllabus scanner." });
   }
 
-  try {
-    if (!await consumeRateLimit(`scan:${requestIp(req)}`, 5, 3600)) {
-      return sendJson(res, 429, { error: "Scan limit reached. Try again in about an hour." });
-    }
-    if (!await consumeRateLimit("scan:global", 30, 3600)) {
-      return sendJson(res, 429, { error: "Demo scan capacity is reached for this hour. Try again later." });
-    }
-  } catch (error) {
-    console.error("Scan rate-limit failure:", error.message);
-    return sendJson(res, 503, { error: "The scan service is temporarily unavailable." });
+  if (!consumeRateLimit(`scan:${requestIp(req)}`, 5, 3600)) {
+    return sendJson(res, 429, { error: "Scan limit reached. Try again in about an hour." });
+  }
+  if (!consumeRateLimit("scan:global", 30, 3600)) {
+    return sendJson(res, 429, { error: "Demo scan capacity is reached for this hour. Try again later." });
   }
 
   const body = req.body && typeof req.body === "object" ? req.body : {};

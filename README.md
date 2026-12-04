@@ -11,7 +11,7 @@ Study Sync turns course syllabi and instructor announcements into reviewable aca
 - Duplicate prevention, monthly calendar, filters, and `.ics` export
 - First two syllabi free, then a clearly labeled $0.99 CAD demo payment flow per syllabus
 - Browser-local calendar data; uploaded documents are sent for scanning but are not stored by Study Sync
-- Password-protected demo and shared server-side scan/sign-in rate limits
+- Password-protected demo and best-effort in-memory scan/sign-in rate limits
 
 ## Publish the website on GitHub Pages
 
@@ -27,13 +27,12 @@ Import this repository into Vercel with the repository root as the project root.
 | Variable | Required value |
 | --- | --- |
 | `GEMINI_API_KEY` | The Gemini API key. Keep it only in Vercel; never add it to the static files. |
-| `DEMO_PASSWORD` | A strong password distributed only to authorized demo users. |
-| `SESSION_SECRET` | A random secret of at least 32 characters used to sign short-lived access tokens. |
-| `UPSTASH_REDIS_REST_URL` | The REST URL for an Upstash Redis database. |
-| `UPSTASH_REDIS_REST_TOKEN` | The matching Upstash Redis REST token. |
+| `DEMO_PASSWORD` | The demo password, distributed only to authorized users. |
 | `ALLOWED_ORIGINS` | Optional comma-separated exact origins. Defaults to `https://lucassullivan8.github.io,https://studysyncbsad281.vercel.app`. Include any custom GitHub Pages or Vercel domain that hosts the site. Do not include URL paths or trailing slashes. |
 
-Create a free Upstash Redis database and use its REST URL/token for the two Redis variables. Shared Redis rate limits are required; sign-in and scanning fail closed if the rate-limit service is missing or unavailable. The demo allows ten sign-in attempts per IP per 15 minutes, five scans per IP per hour, and 30 scans total per hour. A scan uses two Gemini requests and one additional request when rechecking discrepancies.
+Only `DEMO_PASSWORD` and `GEMINI_API_KEY` are required. The dashboard sends the entered password over HTTPS in the `Authorization` header on both sign-in and every scan request. The password stays in memory in the current page and is not saved in browser storage; users sign in again after reloading the dashboard. No password, Gemini key, or signed access token is embedded in the public source.
+
+Basic rate limits are held in server memory: ten sign-in attempts per IP per 15 minutes, five scans per IP per hour, and 30 scans per function instance per hour. Serverless instances may not share memory and can restart, so these limits are best-effort abuse protection, not a global quota. A scan uses two Gemini requests and one additional request when rechecking discrepancies.
 
 Use the Gemini API key configured in Vercel as `GEMINI_API_KEY`. The API uses `gemini-2.5-flash` for inline PDF analysis and text extraction. Gemini availability, free-tier eligibility, quotas, and pricing depend on Google's current account and region settings.
 

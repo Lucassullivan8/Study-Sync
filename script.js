@@ -4,8 +4,6 @@
   const STORAGE_KEY = "studySyncData";
   const FREE_UPLOADS = 2;
   const API_BASE_URL = "https://studysyncbsad281.vercel.app";
-  const ACCESS_TOKEN_KEY = "studySyncAccessToken";
-  const ACCESS_EXPIRY_KEY = "studySyncAccessExpiry";
   const SAMPLE_SYLLABI = {
     "Financial Accounting": `FINANCIAL ACCOUNTING - BUS 221
 Fall 2026
@@ -45,7 +43,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
   let reviewEvents = [];
   let calendarDate = new Date();
   let calendarMonthFilters = new Set();
-  let sessionToken = "";
+  let sessionPassword = "";
 
   function loadData() {
     try {
@@ -282,7 +280,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${getSessionToken()}`
+          Authorization: `Bearer ${sessionPassword}`
         },
         body: JSON.stringify({ source, courseName, selectedYear, sourceType })
       });
@@ -605,23 +603,8 @@ Final exam is December 10, 2026 at 1:00 PM.`
     modal.hidden = true;
   }
 
-  function getSessionToken() {
-    if (sessionToken) return sessionToken;
-    try {
-      return sessionStorage.getItem(ACCESS_TOKEN_KEY) || "";
-    } catch {
-      return "";
-    }
-  }
-
   function clearAccess() {
-    sessionToken = "";
-    try {
-      sessionStorage.removeItem(ACCESS_TOKEN_KEY);
-      sessionStorage.removeItem(ACCESS_EXPIRY_KEY);
-    } catch {
-      // The in-memory token is still cleared when browser storage is unavailable.
-    }
+    sessionPassword = "";
     document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
       element.hidden = true;
     });
@@ -634,22 +617,6 @@ Final exam is December 10, 2026 at 1:00 PM.`
 
   function initAccess() {
     const form = document.getElementById("access-form");
-    let expiry = 0;
-    let savedToken = "";
-    try {
-      expiry = Number(sessionStorage.getItem(ACCESS_EXPIRY_KEY) || 0);
-      savedToken = sessionStorage.getItem(ACCESS_TOKEN_KEY) || "";
-    } catch {
-      clearAccess();
-    }
-    const authorized = savedToken && expiry > Date.now();
-    document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
-      element.hidden = !authorized;
-    });
-    if (authorized) {
-      sessionToken = savedToken;
-      return;
-    }
     clearAccess();
     openAccessModal();
     form.addEventListener("submit", async event => {
@@ -662,15 +629,14 @@ Final exam is December 10, 2026 at 1:00 PM.`
       try {
         const response = await fetch(`${API_BASE_URL}/api/auth`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password })
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${password}`
+          }
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || "Sign-in failed.");
-        sessionToken = result.token;
-        const expiresAt = Date.now() + result.expiresIn * 1000;
-        sessionStorage.setItem(ACCESS_TOKEN_KEY, sessionToken);
-        sessionStorage.setItem(ACCESS_EXPIRY_KEY, String(expiresAt));
+        sessionPassword = password;
         document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
           element.hidden = false;
         });

@@ -234,27 +234,24 @@ test("identifies changed dates and suppresses already-imported duplicates", () =
   assert.equal(duplicate[0].selected, false);
 });
 
-test("protects the Gemini route and returns no scan results when Gemini fails", async t => {
+test("verifies the password on every API request without Redis or signed tokens", async t => {
   const envKeys = [
-    "DEMO_PASSWORD", "SESSION_SECRET", "UPSTASH_REDIS_REST_URL",
-    "UPSTASH_REDIS_REST_TOKEN", "GEMINI_API_KEY", "ALLOWED_ORIGINS"
+    "DEMO_PASSWORD", "GEMINI_API_KEY", "ALLOWED_ORIGINS",
+    "SESSION_SECRET", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"
   ];
   const originalEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
   const originalFetch = global.fetch;
   const originalError = console.error;
   process.env.DEMO_PASSWORD = "study-sync-demo-password";
-  process.env.SESSION_SECRET = "test-session-secret-with-more-than-32-characters";
-  process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
-  process.env.UPSTASH_REDIS_REST_TOKEN = "redis-test-token";
+  delete process.env.SESSION_SECRET;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
   process.env.GEMINI_API_KEY = "server-only-test-key";
   process.env.ALLOWED_ORIGINS = "https://lucassullivan8.github.io";
   let geminiUnavailable = false;
   let geminiCalls = 0;
   console.error = () => {};
   global.fetch = async (url) => {
-    if (url === process.env.UPSTASH_REDIS_REST_URL) {
-      return new Response(JSON.stringify({ result: 1 }), { status: 200 });
-    }
     assert.equal(new URL(url).searchParams.get("key"), process.env.GEMINI_API_KEY);
     geminiCalls += 1;
     if (geminiUnavailable) return new Response("quota exceeded", { status: 429 });
@@ -284,22 +281,33 @@ test("protects the Gemini route and returns no scan results when Gemini fails", 
   }
   const origin = "https://lucassullivan8.github.io";
   const requestHeaders = { origin, "x-real-ip": "198.51.100.10" };
+  const incorrectLogin = await invoke(authHandler, {
+    method: "POST",
+    headers: { ...requestHeaders, authorization: "Bearer incorrect-password" }
+  });
+  assert.equal(incorrectLogin.statusCode, 401);
   const login = await invoke(authHandler, {
     method: "POST",
-    headers: requestHeaders,
-    body: { password: process.env.DEMO_PASSWORD }
+    headers: { ...requestHeaders, authorization: `Bearer ${process.env.DEMO_PASSWORD}` }
   });
   assert.equal(login.statusCode, 200);
   assert.equal(login.headers["Access-Control-Allow-Origin"], origin);
+  assert.equal(login.json.authorized, true);
+  assert.equal(Object.hasOwn(login.json, "token"), false);
   const request = {
     method: "POST",
-    headers: { ...requestHeaders, authorization: `Bearer ${login.json.token}` },
+    headers: requestHeaders,
     body: {
       source: { kind: "text", text: source.text },
       courseName: "Financial Accounting",
       sourceType: "new-syllabus"
     }
   };
+  const unauthorizedScan = await invoke(scanHandler, request);
+  assert.equal(unauthorizedScan.statusCode, 401);
+  assert.equal(geminiCalls, 0);
+
+  request.headers.authorization = `Bearer ${process.env.DEMO_PASSWORD}`;
   const successfulScan = await invoke(scanHandler, request);
   assert.equal(successfulScan.statusCode, 200);
   assert.equal(successfulScan.json.deadlines[0].date, "2026-10-02");
@@ -309,4 +317,39 @@ test("protects the Gemini route and returns no scan results when Gemini fails", 
   const failedScan = await invoke(scanHandler, request);
   assert.equal(failedScan.statusCode, 502);
   assert.equal(Object.hasOwn(failedScan.json, "deadlines"), false);
+});
+
+test("applies a lightweight per-instance limit to repeated login attempts", async t => {
+  const previousPassword = process.env.DEMO_PASSWORD;
+  const previousOrigins = process.env.ALLOWED_ORIGINS;
+  process.env.DEMO_PASSWORD = "study-sync-demo-password";
+  process.env.ALLOWED_ORIGINS = "https://lucassullivan8.github.io";
+  t.after(() => {
+    if (previousPassword === undefined) delete process.env.DEMO_PASSWORD;
+    else process.env.DEMO_PASSWORD = previousPassword;
+    if (previousOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
+    else process.env.ALLOWED_ORIGINS = previousOrigins;
+  });
+
+  async function attempt() {
+    const response = {
+      statusCode: 0,
+      setHeader() {},
+      end(body) { this.body = body; }
+    };
+    await authHandler({
+      method: "POST",
+      headers: {
+        origin: "https://lucassullivan8.github.io",
+        "x-real-ip": "203.0.113.89",
+        authorization: "Bearer wrong-password"
+      }
+    }, response);
+    return response.statusCode;
+  }
+
+  for (let attemptNumber = 0; attemptNumber < 10; attemptNumber++) {
+    assert.equal(await attempt(), 401);
+  }
+  assert.equal(await attempt(), 429);
 });
