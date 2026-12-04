@@ -13,7 +13,6 @@ const {
   scanSyllabus,
   validDate
 } = require("../server/scanner");
-const authHandler = require("../api/auth");
 const scanHandler = require("../api/scan");
 
 const source = {
@@ -484,7 +483,7 @@ test("identifies changed dates and suppresses already-imported duplicates", () =
   assert.equal(duplicate[0].selected, false);
 });
 
-test("verifies the password on every API request without Redis or signed tokens", async t => {
+test("scans without a password and gives a friendly Gemini quota message", async t => {
   const envKeys = [
     "DEMO_PASSWORD", "GEMINI_API_KEY", "ALLOWED_ORIGINS",
     "SESSION_SECRET", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"
@@ -492,7 +491,7 @@ test("verifies the password on every API request without Redis or signed tokens"
   const originalEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
   const originalFetch = global.fetch;
   const originalError = console.error;
-  process.env.DEMO_PASSWORD = "study-sync-demo-password";
+  delete process.env.DEMO_PASSWORD;
   delete process.env.SESSION_SECRET;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -542,77 +541,34 @@ test("verifies the password on every API request without Redis or signed tokens"
     return { ...response, headers, json: JSON.parse(response.body || "{}") };
   }
   const origin = "https://lucassullivan8.github.io";
-  const requestHeaders = { origin, "x-real-ip": "198.51.100.10" };
-  const incorrectLogin = await invoke(authHandler, {
-    method: "POST",
-    headers: { ...requestHeaders, authorization: "Bearer incorrect-password" }
-  });
-  assert.equal(incorrectLogin.statusCode, 401);
-  const login = await invoke(authHandler, {
-    method: "POST",
-    headers: { ...requestHeaders, authorization: `Bearer ${process.env.DEMO_PASSWORD}` }
-  });
-  assert.equal(login.statusCode, 200);
-  assert.equal(login.headers["Access-Control-Allow-Origin"], origin);
-  assert.equal(login.json.authorized, true);
-  assert.equal(Object.hasOwn(login.json, "token"), false);
   const request = {
     method: "POST",
-    headers: requestHeaders,
+    headers: { origin, "x-real-ip": "198.51.100.10" },
     body: {
       source: { kind: "text", text: source.text },
       sourceType: "new-syllabus"
     }
   };
-  const unauthorizedScan = await invoke(scanHandler, request);
-  assert.equal(unauthorizedScan.statusCode, 401);
-  assert.equal(geminiCalls, 0);
-
-  request.headers.authorization = `Bearer ${process.env.DEMO_PASSWORD}`;
   const successfulScan = await invoke(scanHandler, request);
   assert.equal(successfulScan.statusCode, 200);
+  assert.equal(successfulScan.headers["Access-Control-Allow-Origin"], origin);
   assert.equal(successfulScan.json.deadlines[0].date, "2026-10-02");
   assert.equal(successfulScan.json.course.name, null);
   assert.equal(geminiCalls, 2);
   assert.equal(modelListCalls, 1);
+  assert.equal(successfulScan.headers["Access-Control-Allow-Headers"], "Content-Type");
 
   geminiUnavailable = true;
   const failedScan = await invoke(scanHandler, request);
   assert.equal(failedScan.statusCode, 502);
+  assert.match(failedScan.json.error, /Gemini's usage limit has been reached/i);
   assert.equal(Object.hasOwn(failedScan.json, "deadlines"), false);
-});
 
-test("applies a lightweight per-instance limit to repeated login attempts", async t => {
-  const previousPassword = process.env.DEMO_PASSWORD;
-  const previousOrigins = process.env.ALLOWED_ORIGINS;
-  process.env.DEMO_PASSWORD = "study-sync-demo-password";
-  process.env.ALLOWED_ORIGINS = "https://lucassullivan8.github.io";
-  t.after(() => {
-    if (previousPassword === undefined) delete process.env.DEMO_PASSWORD;
-    else process.env.DEMO_PASSWORD = previousPassword;
-    if (previousOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
-    else process.env.ALLOWED_ORIGINS = previousOrigins;
-  });
-
-  async function attempt() {
-    const response = {
-      statusCode: 0,
-      setHeader() {},
-      end(body) { this.body = body; }
-    };
-    await authHandler({
-      method: "POST",
-      headers: {
-        origin: "https://lucassullivan8.github.io",
-        "x-real-ip": "203.0.113.89",
-        authorization: "Bearer wrong-password"
-      }
-    }, response);
-    return response.statusCode;
+  geminiUnavailable = false;
+  for (let attemptNumber = 0; attemptNumber < 3; attemptNumber++) {
+    assert.equal((await invoke(scanHandler, request)).statusCode, 200);
   }
-
-  for (let attemptNumber = 0; attemptNumber < 10; attemptNumber++) {
-    assert.equal(await attempt(), 401);
-  }
-  assert.equal(await attempt(), 429);
+  const limitedScan = await invoke(scanHandler, request);
+  assert.equal(limitedScan.statusCode, 429);
+  assert.match(limitedScan.json.error, /Scan limit reached/);
 });

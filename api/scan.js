@@ -3,9 +3,7 @@
 const {
   applyCors,
   consumeRateLimit,
-  hasDemoPassword,
   hasGeminiApiKey,
-  hasValidDemoPassword,
   requestIp,
   sendJson
 } = require("../server/security");
@@ -29,11 +27,8 @@ module.exports = async function handler(req, res) {
   }
   if (!originAllowed) return sendJson(res, 403, { error: "Origin is not allowed." });
   if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed." });
-  if (!hasDemoPassword() || !hasGeminiApiKey()) {
+  if (!hasGeminiApiKey()) {
     return sendJson(res, 503, { error: "The syllabus scan service is not configured." });
-  }
-  if (!hasValidDemoPassword(req)) {
-    return sendJson(res, 401, { error: "Sign in to use the syllabus scanner." });
   }
 
   if (!consumeRateLimit(`scan:${requestIp(req)}`, 5, 3600)) {

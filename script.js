@@ -48,7 +48,6 @@ Final exam is December 10, 2026 at 1:00 PM.`
   let courseMatchWasAutomatic = false;
   let calendarDate = new Date();
   let calendarMonthFilters = new Set();
-  let sessionPassword = "";
 
   function loadData() {
     try {
@@ -405,18 +404,10 @@ Final exam is December 10, 2026 at 1:00 PM.`
       const selectedYear = yearSelect.value ? Number(yearSelect.value) : null;
       const response = await fetch(`${API_BASE_URL}/api/scan`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionPassword}`
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source, selectedYear, sourceType })
       });
       const result = await response.json().catch(() => ({}));
-      if (response.status === 401) {
-        clearAccess();
-        openAccessModal();
-        throw new Error("Your demo session expired. Sign in again to scan.");
-      }
       if (!response.ok) throw new Error(result.error || "The syllabus could not be scanned.");
 
       detectedCourse = courseInfoFromResult(result.course);
@@ -805,53 +796,6 @@ Final exam is December 10, 2026 at 1:00 PM.`
     modal.hidden = true;
   }
 
-  function clearAccess() {
-    sessionPassword = "";
-    document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
-      element.hidden = true;
-    });
-  }
-
-  function openAccessModal() {
-    const modal = document.getElementById("access-modal");
-    if (modal) modal.hidden = false;
-  }
-
-  function initAccess() {
-    const form = document.getElementById("access-form");
-    clearAccess();
-    openAccessModal();
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const password = document.getElementById("access-password").value;
-      const error = document.getElementById("access-error");
-      const submit = document.getElementById("access-submit");
-      error.textContent = "";
-      submit.disabled = true;
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/auth`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${password}`
-          }
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || "Sign-in failed.");
-        sessionPassword = password;
-        document.querySelectorAll(".dashboard-header, .dashboard-shell").forEach(element => {
-          element.hidden = false;
-        });
-        closeModal(document.getElementById("access-modal"));
-        document.getElementById("access-password").value = "";
-      } catch (requestError) {
-        error.textContent = requestError.message || "Sign-in service is unavailable.";
-      } finally {
-        submit.disabled = false;
-      }
-    });
-  }
-
   function initModals() {
     document.querySelectorAll("[data-close-modal]").forEach(button => {
       button.addEventListener("click", () => closeModal(button.closest(".modal-backdrop")));
@@ -1122,7 +1066,6 @@ Final exam is December 10, 2026 at 1:00 PM.`
   }
 
   function init() {
-    initAccess();
     initNavigation();
     initAcademicYear();
     initUpload();

@@ -1,7 +1,5 @@
 "use strict";
 
-const crypto = require("node:crypto");
-
 const rateLimits = new Map();
 const DEFAULT_ORIGINS = [
   "https://lucassullivan8.github.io",
@@ -23,7 +21,7 @@ function applyCors(req, res) {
   }
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Access-Control-Max-Age", "600");
   return true;
 }
@@ -33,10 +31,6 @@ function sendJson(res, status, body) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(body));
-}
-
-function hasDemoPassword() {
-  return Boolean(process.env.DEMO_PASSWORD);
 }
 
 function hasGeminiApiKey() {
@@ -66,25 +60,10 @@ function consumeRateLimit(key, limit, windowSeconds, now = Date.now()) {
   return existing.count <= limit;
 }
 
-function hasValidDemoPassword(req) {
-  const match = String(req.headers.authorization || "").match(/^Bearer (.+)$/);
-  return Boolean(match && hasDemoPassword() && safeEqual(match[1], process.env.DEMO_PASSWORD));
-}
-
-function safeEqual(left, right) {
-  const leftBuffer = Buffer.from(String(left));
-  const rightBuffer = Buffer.from(String(right));
-  return leftBuffer.length === rightBuffer.length &&
-    crypto.timingSafeEqual(leftBuffer, rightBuffer);
-}
-
 module.exports = {
   applyCors,
   consumeRateLimit,
-  hasDemoPassword,
   hasGeminiApiKey,
-  hasValidDemoPassword,
   requestIp,
-  safeEqual,
   sendJson
 };

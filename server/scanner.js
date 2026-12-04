@@ -11,6 +11,19 @@ const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 let modelCache = null;
 let modelCheckInFlight = null;
 
+function isGeminiUsageLimit(status, details) {
+  if (status === 429) return true;
+  let message = details;
+  try {
+    const body = JSON.parse(details);
+    const error = body.error || body;
+    message = [error.status, error.message].filter(Boolean).join(" ");
+  } catch {
+    // Keep the raw response text as a fallback for non-JSON error bodies.
+  }
+  return /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(message);
+}
+
 async function listModelSupportsGenerateContent(apiKey, fetchImpl = fetch) {
   let pageToken = "";
   const seenTokens = new Set();
@@ -26,6 +39,9 @@ async function listModelSupportsGenerateContent(apiKey, fetchImpl = fetch) {
     if (!response.ok) {
       const details = await response.text();
       console.error("Gemini ListModels request failed:", response.status, details.slice(0, 1000));
+      if (isGeminiUsageLimit(response.status, details)) {
+        throw new Error("Gemini's usage limit has been reached. Please try again later.");
+      }
       throw new Error("Google could not verify the configured Gemini model.");
     }
 
@@ -463,6 +479,9 @@ async function callGemini(parts, apiKey, temperature) {
   if (!response.ok) {
     const details = await response.text();
     console.error("Gemini request failed:", response.status, details.slice(0, 1000));
+    if (isGeminiUsageLimit(response.status, details)) {
+      throw new Error("Gemini's usage limit has been reached. Please try again later.");
+    }
     throw new Error("The syllabus scan service failed. Please try again later.");
   }
   return parseModelResponse(await response.json());
