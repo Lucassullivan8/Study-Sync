@@ -10,54 +10,60 @@
 <body class="dashboard-page">
   <header class="dashboard-header">
     <a class="brand" href="index.html" aria-label="Study Sync home">
-      <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="9" width="34" height="30" rx="7" fill="currentColor"/><path d="M5 18h34" stroke="white"/><path d="M14 5v8M30 5v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
-      <span>Study <strong>Sync</strong></span>
+      <span class="brand-symbol" aria-hidden="true"><i></i><i></i></span>
+      <span>study<span class="brand-word-accent">sync</span></span>
     </a>
     <nav aria-label="Dashboard navigation">
-      <a href="index.html">Home</a>
-      <button class="icon-button" id="notifications-button" type="button" aria-label="Notifications">♢</button>
-      <div class="user-avatar" aria-label="Student profile">JS</div>
+      <a class="dashboard-home-link" href="index.html"><span aria-hidden="true">↖</span> Back to home</a>
+      <span class="header-divider" aria-hidden="true"></span>
+      <span class="semester-status"><i></i> FALL SEMESTER</span>
+      <button class="icon-button" id="notifications-button" type="button" aria-label="Notifications">⌁</button>
+      <div class="user-avatar" aria-label="Student profile">J</div>
     </nav>
   </header>
 
   <main class="dashboard-shell">
     <aside class="dashboard-sidebar" aria-label="Dashboard sections">
-      <p class="sidebar-caption">WORKSPACE</p>
-      <div class="sidebar-workspace"><span class="workspace-mark">F</span><span><strong>Fall semester</strong><small>Student workspace</small></span></div>
-      <p class="sidebar-caption sidebar-caption-sections">YOUR SEMESTER</p>
-      <button class="sidebar-link active" data-target="overview" type="button"><span>▦</span> Overview</button>
-      <button class="sidebar-link" data-target="upload" type="button"><span>↑</span> Add Syllabus</button>
-      <button class="sidebar-link" data-target="calendar" type="button"><span>□</span> Calendar</button>
+      <div class="sidebar-top">
+        <p class="sidebar-caption">YOUR SPACE</p>
+        <div class="sidebar-workspace"><span class="workspace-mark">F</span><span><strong>Fall semester</strong><small>My academic workspace</small></span><i>⌄</i></div>
+        <p class="sidebar-caption sidebar-caption-sections">GET THINGS DONE</p>
+        <button class="sidebar-link active" data-target="overview" type="button"><span aria-hidden="true">⌂</span><span>Overview</span><i>↗</i></button>
+        <button class="sidebar-link" data-target="upload" type="button"><span aria-hidden="true">＋</span><span>Add syllabus</span></button>
+        <button class="sidebar-link" data-target="calendar" type="button"><span aria-hidden="true">▦</span><span>Calendar</span></button>
+      </div>
       <div class="sidebar-spacer"></div>
-      <button class="sidebar-link" id="reset-demo" type="button"><span>↺</span> Reset Demo</button>
+      <div class="sidebar-note"><span>✳</span><p><strong>A note to future you</strong><br>One thing at a time is still progress.</p></div>
+      <button class="sidebar-link sidebar-reset" id="reset-demo" type="button"><span aria-hidden="true">↺</span><span>Reset demo</span></button>
+      <div class="sidebar-footer"><span class="footer-avatar">S</span><span><strong>Study Sync</strong><small>Make room for what’s next</small></span></div>
     </aside>
 
     <div class="dashboard-content">
       <section id="overview" class="dashboard-section">
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">STUDENT DASHBOARD</p><h1>My Semester</h1><p class="dashboard-intro">Your courses, deadlines, and next steps — all in one place.</p></div>
-          <button class="button" id="quick-upload" type="button"><span>＋</span> Add Syllabus</button>
+          <div><p class="section-kicker">YOUR FALL SEMESTER <span>·</span> YOUR OVERVIEW</p><h1>Make room for <em>the good part.</em></h1><p class="dashboard-intro">Here’s your semester, all in one place. Take it one deadline at a time.</p></div>
+          <button class="button" id="quick-upload" type="button"><span>＋</span> Add a syllabus</button>
         </div>
 
         <div class="stats-grid" aria-label="Dashboard overview">
-          <article><div class="stat-icon blue">▤</div><div><p>Syllabi processed</p><strong id="stat-syllabi">0</strong></div></article>
-          <article><div class="stat-icon coral">◷</div><div><p>Upcoming deadlines</p><strong id="stat-deadlines">0</strong></div></article>
-          <article><div class="stat-icon teal">◎</div><div><p>Active courses</p><strong id="stat-courses">0</strong></div></article>
-          <article><div class="stat-icon gold">◇</div><div><p>Free uploads left</p><strong id="stat-free">2</strong></div></article>
+          <article class="stat-card stat-card-primary"><span class="stat-label">ON YOUR CALENDAR <i>↗</i></span><div class="stat-card-value"><strong id="stat-deadlines">0</strong><span>upcoming<br>deadlines</span></div><div class="stat-card-foot"><span class="stat-mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>across your courses</span></div></article>
+          <article class="stat-card"><span class="stat-label">IN YOUR CORNER <i>01</i></span><div class="stat-card-value"><strong id="stat-courses">0</strong><span>active<br>courses</span></div><div class="stat-card-foot"><span class="stat-dot stat-dot-blue"></span><span>Organized by course</span></div></article>
+          <article class="stat-card"><span class="stat-label">ALREADY IN SYNC <i>02</i></span><div class="stat-card-value"><strong id="stat-syllabi">0</strong><span>syllabi<br>processed</span></div><div class="stat-card-foot"><span class="stat-dot stat-dot-green"></span><span>Dates source-checked</span></div></article>
+          <article class="stat-card stat-card-free"><span class="stat-label">A GOOD PLACE TO START <i>03</i></span><div class="stat-card-value"><strong id="stat-free">2</strong><span>free scans<br>remaining</span></div><div class="stat-card-foot"><span class="free-meter"><i></i><i></i></span><span>Then just $0.99 CAD each</span></div></article>
         </div>
 
         <div class="overview-grid">
           <section class="panel upload-compact">
-            <div class="panel-heading"><div><p class="section-kicker">GET STARTED</p><h2>Bring your courses together</h2></div></div>
+            <div class="overview-panel-heading"><div><p class="section-kicker">A BETTER PLACE TO BEGIN</p><h2>Make one course<br>feel more manageable.</h2></div><span class="panel-index">01</span></div>
             <button class="dropzone" id="quick-dropzone" type="button">
-              <span class="dropzone-icon">↑</span>
-              <strong>Start with a syllabus</strong>
-              <small>We’ll find the dates. You stay in control.</small>
-              <span class="dropzone-cta">Upload a document <span aria-hidden="true">→</span></span>
+              <span class="quick-upload-icon" aria-hidden="true">↗</span>
+              <span class="quick-upload-copy"><strong>Bring a syllabus in.</strong><small>We’ll help with the dates. You decide what stays.</small></span>
+              <span class="quick-upload-action">Upload a document <b aria-hidden="true">↗</b></span>
             </button>
+            <p class="upload-privacy"><span>✳</span> Your calendar stays in your browser. Always.</p>
           </section>
           <section class="panel upcoming-panel">
-            <div class="panel-heading"><div><p class="section-kicker">NEXT UP</p><h2>Upcoming deadlines</h2></div><button class="text-button" id="view-calendar" type="button">View calendar</button></div>
+            <div class="overview-panel-heading"><div><p class="section-kicker">A LITTLE LOOK AHEAD</p><h2>The next few things.</h2></div><button class="text-button" id="view-calendar" type="button">Open calendar <span>↗</span></button></div>
             <div id="upcoming-list" class="upcoming-list"><p class="empty-state">No deadlines yet. Upload a syllabus to get started.</p></div>
           </section>
         </div>
@@ -65,55 +71,63 @@
 
       <section id="upload" class="dashboard-section" hidden>
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">SYLLABUS IMPORT</p><h1>Add a syllabus</h1><p class="dashboard-intro">Extract key dates, check the evidence, then choose what belongs in your calendar.</p></div>
+          <div><p class="section-kicker">A SMALL RESET FOR YOUR SEMESTER <span>·</span> STEP 01 / 02</p><h1>Let’s find your <em>dates.</em></h1><p class="dashboard-intro">Bring a course outline or announcement. We’ll find the dates; you’ll give them a quick once-over.</p></div>
         </div>
         <div class="upload-layout">
           <section class="panel upload-panel">
-            <div class="panel-heading"><div><p class="section-kicker">STEP 01 · ADD YOUR SOURCE</p><h2>Course details</h2></div></div>
-            <label class="course-field">Course name
-              <input id="course-name" type="text" placeholder="e.g. Financial Accounting" maxlength="80">
-            </label>
-            <label class="course-field" for="source-type">Document type
-              <select id="source-type">
-                <option value="new-syllabus">New syllabus</option>
-                <option value="updated-syllabus">Updated syllabus</option>
-                <option value="instructor-announcement">Instructor announcement</option>
-              </select>
-            </label>
-            <div class="academic-year-row">
-              <label for="academic-year">Academic year for dates</label>
-              <select id="academic-year" aria-label="Academic year">
-                <option value="">Use year stated in the document</option>
-              </select>
+            <div class="upload-panel-heading"><span class="step-disc">01</span><div><p class="section-kicker">FIRST, THE SOURCE</p><h2>Where should we look?</h2></div></div>
+            <div class="upload-fields">
+              <label class="course-field">Course name
+                <input id="course-name" type="text" placeholder="e.g. Financial Accounting" maxlength="80">
+              </label>
+              <label class="course-field" for="source-type">What are you adding?
+                <select id="source-type">
+                  <option value="new-syllabus">A new syllabus</option>
+                  <option value="updated-syllabus">An updated syllabus</option>
+                  <option value="instructor-announcement">An instructor announcement</option>
+                </select>
+              </label>
+              <div class="academic-year-row">
+                <label for="academic-year">Academic year</label>
+                <select id="academic-year" aria-label="Academic year">
+                  <option value="">Use the year stated in the document</option>
+                </select>
+              </div>
             </div>
-            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload syllabus PDF or text file">
+            <div class="upload-dropzone-wrap">
+              <span class="upload-dropzone-kicker">ADD YOUR DOCUMENT</span>
+              <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload syllabus PDF or text file">
               <input id="file-input" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
-              <span class="dropzone-icon">↑</span>
-              <strong>Drop your syllabus here</strong>
-              <small>PDF or TXT · Up to 3 MB PDF / 200 KB text</small>
-              <button class="button button-small" id="browse-files" type="button">Browse files</button>
+                <span class="dropzone-icon" aria-hidden="true"><span>↑</span></span>
+                <strong>Drop a syllabus right here.</strong>
+                <small>PDF or TXT <i>·</i> Up to 3 MB PDF / 200 KB text</small>
+                <button class="button button-small" id="browse-files" type="button">Choose a file <span>↗</span></button>
+              </div>
+              <div id="file-status" class="file-status" aria-live="polite"><span>●</span> No file selected</div>
             </div>
-            <div id="file-status" class="file-status" aria-live="polite">No file selected</div>
-            <div class="or-divider"><span>or</span></div>
-            <label class="paste-label" for="pasted-text">Paste syllabus or announcement text</label>
+            <div class="or-divider"><span>OR TAKE THE SHORTCUT</span></div>
+            <label class="paste-label" for="pasted-text">Paste the useful bit
+              <small>Course dates, deadline list, or the instructor’s update.</small>
+            </label>
             <textarea id="pasted-text" rows="7" placeholder="Paste course deadlines or an instructor's date-change announcement..."></textarea>
-            <p class="privacy-notice" id="privacy">By continuing, you confirm you are authorized to share this document for deadline extraction. The document is sent securely to Google Gemini for this scan and is not saved by Study Sync. Avoid uploading documents with sensitive personal information. Scan access is limited to five scans per hour.</p>
+            <p class="privacy-notice" id="privacy"><span>✳</span><span>Just so you know: your document is sent securely to Google Gemini for this scan and is not saved by Study Sync. Avoid including sensitive personal information. Scan access is limited to five scans per hour.</span></p>
             <div class="upload-actions">
               <button class="button button-outline" id="sample-syllabus" type="button">Load sample syllabus</button>
-              <button class="button" id="process-syllabus" type="button">Process syllabus</button>
+              <button class="button" id="process-syllabus" type="button">Find my dates <span>↗</span></button>
             </div>
           </section>
 
           <section class="panel review-panel">
-            <div class="panel-heading">
-              <div><p class="section-kicker">STEP 02 · CHECK BEFORE ADDING</p><h2>Review extracted dates</h2></div>
-              <button class="text-button" id="add-deadline" type="button">＋ Add missing</button>
+            <div class="review-heading">
+              <div class="upload-panel-heading"><span class="step-disc step-disc-muted">02</span><div><p class="section-kicker">THEN, MAKE IT YOURS</p><h2>Your dates, with proof.</h2></div></div>
+              <button class="text-button" id="add-deadline" type="button">＋ Add a date</button>
             </div>
-            <p class="review-intro">Every date includes its source in the syllabus. Resolve anything flagged before approving.</p>
+            <div class="review-intro"><span class="review-shield" aria-hidden="true">✓</span><p><strong>Nothing gets added without you.</strong><br>Check the dates against the source, make any changes, then approve your calendar.</p></div>
             <div id="review-empty" class="review-empty">
-              <span>✓</span>
-              <h3>Ready for review</h3>
-              <p>Extracted deadlines will appear here. Nothing is added to your calendar until you approve it.</p>
+              <div class="empty-scan-graphic" aria-hidden="true"><span class="scan-paper"><i></i><i></i><i></i><b>+</b></span><span class="scan-cross">✳</span></div>
+              <h3>Your dates will land here.</h3>
+              <p>Upload or paste a syllabus to get started. We’ll show our work so you can check each date.</p>
+              <span class="evidence-stamp">SOURCE-VERIFIED · HUMAN-APPROVED</span>
             </div>
             <div id="scan-notices" class="scan-notices" aria-live="polite"></div>
             <div id="review-table-wrap" hidden>

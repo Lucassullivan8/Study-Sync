@@ -4,221 +4,273 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Go from syllabus to schedule in minutes. Study Sync turns every course syllabus into one organized academic calendar. Two syllabi free, no account needed.">
+  <meta name="theme-color" content="#17251f">
   <title>Study Sync - Your semester, simplified.</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header class="site-header">
-    <nav class="nav container" aria-label="Primary navigation">
-      <a class="brand" href="index.html" aria-label="Study Sync home">
-        <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
-          <rect x="5" y="9" width="34" height="30" rx="7" fill="currentColor"/>
-          <path d="M5 18h34" stroke="white" stroke-width="2"/>
-          <path d="M14 5v8M30 5v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="15" cy="25" r="2" fill="white"/><circle cx="22" cy="25" r="2" fill="white"/><circle cx="29" cy="25" r="2" fill="white"/>
-          <circle cx="15" cy="32" r="2" fill="#93C5FD"/>
-        </svg>
-        <span>Study <strong>Sync</strong></span>
+<body class="home-page">
+  <header class="home-header">
+    <nav class="home-nav wrap" aria-label="Primary navigation">
+      <a class="brand-lockup" href="index.html" aria-label="Study Sync home">
+        <span class="brand-symbol" aria-hidden="true"><i></i><i></i></span>
+        <span>study<span class="brand-word-accent">sync</span></span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open navigation">
-        <span></span><span></span><span></span>
+        <span></span><span></span>
       </button>
-      <div class="nav-links" id="nav-links">
-        <a class="active" href="index.html">Home</a>
-        <a href="#how-it-works">How It Works</a>
+      <div class="home-nav-links" id="nav-links">
+        <a href="#how-it-works">How it works</a>
         <a href="#pricing">Pricing</a>
-        <a class="button button-small" href="dashboard.html">Get Started</a>
+        <a class="nav-login" href="dashboard.html">Your workspace <span aria-hidden="true">↗</span></a>
+        <a class="nav-cta" href="dashboard.html">Get organized <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="eyebrow"><span></span> A calmer way to run your semester</div>
-          <h1>All your deadlines.<br><em>One clear plan.</em></h1>
-          <p>Study Sync reads the dates buried in your syllabi and brings them together in a calendar you can actually stay on top of.</p>
-          <div class="hero-actions">
-            <a class="button" href="dashboard.html">Build my semester <span aria-hidden="true">→</span></a>
-            <a class="text-link" href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a>
+    <section class="home-hero">
+      <div class="hero-orbit orbit-one" aria-hidden="true"></div>
+      <div class="hero-orbit orbit-two" aria-hidden="true"></div>
+      <div class="wrap hero-layout">
+        <div class="hero-story">
+          <div class="live-note"><span class="live-dot"></span> A little more room to think</div>
+          <h1>Your semester,<br>in <span>good hands.</span></h1>
+          <p class="hero-deck">The dates are already in your syllabi. Study Sync brings them into focus, so you can spend less time keeping track and more time getting somewhere.</p>
+          <div class="hero-cta-row">
+            <a class="hero-button" href="dashboard.html">Make a plan <span aria-hidden="true">↗</span></a>
+            <a class="quiet-link" href="#how-it-works"><span class="play-mark" aria-hidden="true">↓</span> Take the 30-second tour</a>
           </div>
-          <div class="trust-row">
-            <span class="trust-check" aria-hidden="true">✓</span>
-            <p><strong>Your first two syllabi are free.</strong><br>No account. No recurring fees.</p>
-          </div>
+          <div class="hero-reassurance"><span class="reassurance-check" aria-hidden="true">✓</span><span><strong>Start free.</strong> Two syllabi, no account, no subscription.</span></div>
         </div>
 
-        <div class="dashboard-preview" aria-label="Preview of the Study Sync calendar dashboard">
-          <div class="preview-topbar">
-            <div class="preview-brand"><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="9" width="34" height="30" rx="7" fill="#2563eb"/><path d="M5 18h34" stroke="white"/><path d="M14 5v8M30 5v8" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/></svg><strong>Study Sync</strong></div>
-            <div class="preview-search"><span aria-hidden="true">⌕</span> Search your semester</div>
-            <div class="preview-user">JS</div>
-          </div>
-          <div class="preview-body">
-            <aside aria-hidden="true">
-              <span class="preview-nav-item active"><i>▦</i> Overview</span>
-              <span class="preview-nav-item"><i>□</i> Calendar</span>
-              <span class="preview-nav-item"><i>↑</i> Syllabi</span>
-              <span class="preview-course-label">YOUR COURSES</span>
-              <span class="preview-course"><i class="course-swatch blue-swatch"></i> Accounting</span>
-              <span class="preview-course"><i class="course-swatch green-swatch"></i> Marketing</span>
-            </aside>
-            <div class="preview-main">
-              <div class="preview-heading"><div><small>MONDAY, OCTOBER 5</small><strong>Your semester</strong></div><button type="button">＋ Add syllabus</button></div>
-              <div class="mini-stats">
-                <div><small>ACTIVE COURSES</small><strong>04 <i>this term</i></strong></div>
-                <div><small>UPCOMING</small><strong>12 <i>deadlines</i></strong></div>
-                <div><small>THIS WEEK</small><strong>03 <i>to focus on</i></strong></div>
-              </div>
-                <div class="preview-lower">
-                  <div class="calendar-preview">
-                    <div class="calendar-head"><strong>October 2026</strong><span>‹ <b>Today</b> ›</span></div>
-                    <div class="calendar-grid">
-                      <b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b><b>Sun</b>
-                      <span class="muted-day">28</span><span class="muted-day">29</span><span class="muted-day">30</span><span class="selected">1</span><span>2</span><span>3</span><span>4</span>
-                      <span class="today-day">5</span><span class="has-event blue">6<i>Quiz 1</i></span><span>7</span><span class="has-event teal">8<i>Project</i></span><span>9</span><span>10</span><span>11</span>
-                      <span>12</span><span>13</span><span class="has-event coral">14<i>Midterm</i></span><span>15</span><span>16</span><span>17</span><span>18</span>
-                      <span>19</span><span>20</span><span class="has-event blue">21<i>Assignment</i></span><span>22</span><span>23</span><span>24</span><span>25</span>
-                      <span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span class="muted-day">31</span><span class="muted-day">1</span>
-                    </div>
-                  </div>
-                  <div class="preview-upcoming">
-                    <div class="preview-upcoming-heading"><strong>Coming up</strong><span>This week</span></div>
-                    <div><i class="course-swatch blue-swatch"></i><span><strong>Quiz 1</strong><small>Financial Accounting</small></span><b>Oct 06</b></div>
-                    <div><i class="course-swatch green-swatch"></i><span><strong>Project outline</strong><small>Marketing Strategy</small></span><b>Oct 08</b></div>
-                    <div><i class="course-swatch coral-swatch"></i><span><strong>Midterm exam</strong><small>Business Finance</small></span><b>Oct 14</b></div>
+        <div class="hero-product" aria-label="Interactive Study Sync product preview">
+          <div class="product-window">
+            <div class="window-chrome">
+              <div class="window-brand"><span class="brand-symbol brand-symbol-small" aria-hidden="true"><i></i><i></i></span> studysync</div>
+              <span class="window-chip"><i></i> YOUR FALL SEMESTER</span>
+              <button class="window-avatar" type="button" aria-label="Student profile">J</button>
+            </div>
+            <div class="product-body">
+              <aside class="product-rail" aria-label="Preview navigation">
+                <span class="rail-logo" aria-hidden="true">S</span>
+                <span class="rail-icon rail-icon-current" aria-label="Overview">⌂</span>
+                <span class="rail-icon" aria-label="Calendar">▦</span>
+                <span class="rail-icon" aria-label="Courses">▤</span>
+                <span class="rail-divider"></span>
+                <span class="rail-course rail-course-one">F</span>
+                <span class="rail-course rail-course-two">M</span>
+              </aside>
+              <div class="product-content">
+                <div class="product-greeting">
+                  <div><span class="micro-label">YOUR FALL SEMESTER</span><h2>A good week to get ahead.</h2></div>
+                  <a href="dashboard.html" class="window-add">＋ <span>Add syllabus</span></a>
+                </div>
+                <div class="semester-stats">
+                  <div><span>Courses in sync</span><strong>04</strong><i>across your week</i></div>
+                  <div><span>On the horizon</span><strong>12</strong><i>upcoming deadlines</i></div>
+                  <div class="stat-highlight"><span>Your next deadline</span><strong>03 <small>days</small></strong><i>Quiz 1 · Accounting</i></div>
+                </div>
+                <div class="product-switcher" role="tablist" aria-label="Product preview">
+                  <button class="preview-tab is-selected" id="preview-calendar-toggle" type="button" role="tab" aria-selected="true" aria-controls="preview-calendar-view">Month view</button>
+                  <button class="preview-tab" id="preview-focus-toggle" type="button" role="tab" aria-selected="false" aria-controls="preview-focus-view">Coming up <span>3</span></button>
+                  <span class="preview-month">December <b>2026</b> <span aria-hidden="true">⌄</span></span>
+                </div>
+                <div class="preview-calendar-view" id="preview-calendar-view" role="tabpanel" aria-labelledby="preview-calendar-toggle">
+                  <div class="preview-weekdays"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+                  <div class="preview-dates">
+                    <span class="date-muted">30</span><span>1</span><span>2</span><span>3</span><span class="date-today"><i>4</i></span><span>5</span><span>6</span>
+                    <span class="date-has-event">7<em class="event-label event-blue">Quiz 1</em></span><span>8</span><span>9</span><span class="date-has-event">10<em class="event-label event-green">Project outline</em></span><span>11</span><span class="date-has-event">12<em class="event-label event-coral">Final exam</em></span><span>13</span>
+                    <span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
+                    <span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span>
+                    <span>28</span><span>29</span><span>30</span><span>31</span><span class="date-muted">1</span><span class="date-muted">2</span><span class="date-muted">3</span>
                   </div>
                 </div>
+                <div class="preview-focus-view" id="preview-focus-view" role="tabpanel" aria-labelledby="preview-focus-toggle" hidden>
+                  <div class="focus-intro"><span>THE WEEK AHEAD</span><strong>Three things, one step at a time.</strong></div>
+                  <article class="focus-item"><span class="focus-date"><b>07</b><i>DEC</i></span><span class="focus-color color-blue"></span><span class="focus-copy"><strong>Quiz 1</strong><small>Financial Accounting · Chapters 1–3</small></span><span class="focus-tag">Mon</span></article>
+                  <article class="focus-item"><span class="focus-date"><b>10</b><i>DEC</i></span><span class="focus-color color-green"></span><span class="focus-copy"><strong>Project outline</strong><small>Marketing Strategy · Upload draft</small></span><span class="focus-tag">Thu</span></article>
+                  <article class="focus-item"><span class="focus-date"><b>12</b><i>DEC</i></span><span class="focus-color color-coral"></span><span class="focus-copy"><strong>Final examination</strong><small>Business Finance · 9:00–11:00 AM</small></span><span class="focus-tag">Sat</span></article>
+                </div>
+                <div class="product-foot"><span><i class="foot-spark">✳</i> One calm place for all of it.</span><span>YOUR DATA STAYS YOURS</span></div>
               </div>
             </div>
           </div>
+          <div class="floating-note"><span class="floating-check" aria-hidden="true">✓</span><span><strong>Dates, all together.</strong><small>Found in your syllabi.</small></span></div>
+          <div class="hero-caption"><span>01 — YOUR WHOLE TERM, AT A GLANCE</span><span>Choose a view <span aria-hidden="true">↗</span></span></div>
+        </div>
+      </div>
+      <div class="hero-bottomline wrap"><span>MADE FOR THE FULL COURSE LOAD</span><span><i></i> SYLLABI IN. HEADSPACE BACK.</span></div>
+    </section>
+
+    <section class="manifesto section-wrap" id="how-it-works">
+      <div class="wrap manifesto-layout">
+        <div class="manifesto-aside"><span class="section-index">01 / THE IDEA</span><span class="aside-rule"></span><span>LESS ADMIN<br>MORE YOU.</span></div>
+        <div class="manifesto-copy">
+          <p class="kicker">THE SEMESTER IS A LOT. THE PLANNING SHOULDN’T BE.</p>
+          <h2>One place to see<br>the <em>whole picture.</em></h2>
+          <p class="manifesto-deck">A syllabus shouldn’t be another thing to manage. Bring your course dates together once, give them a quick review, and let your calendar do the remembering.</p>
+          <a class="inline-arrow" href="dashboard.html">See your semester differently <span>↗</span></a>
+        </div>
+        <div class="manifesto-visual" aria-hidden="true">
+          <div class="paper-sheet paper-back"></div>
+          <div class="paper-sheet paper-front">
+            <span class="paper-kicker">BUSINESS FINANCE · COURSE OUTLINE</span>
+            <span class="paper-line line-long"></span><span class="paper-line line-short"></span>
+            <span class="paper-highlight">Midterm examination</span>
+            <span class="paper-line line-medium"></span><span class="paper-line line-long"></span>
+            <span class="paper-line line-short"></span><span class="paper-line line-medium"></span>
+            <span class="paper-footer">OCT 16 · 2:00 PM <i>↗</i></span>
+          </div>
+          <div class="paper-to-calendar"><span>↘</span> IN YOUR CALENDAR</div>
+          <div class="paper-stamp">ONE LESS<br>THING TO<br>REMEMBER<span>✳</span></div>
         </div>
       </div>
     </section>
 
-    <section class="problem-section section">
-      <div class="container two-col">
-        <div>
-          <span class="section-label">A BETTER WAY TO PLAN</span>
-          <h2>Stop hunting for dates.<br>Start knowing what’s next.</h2>
+    <section class="flow-section section-wrap">
+      <div class="wrap">
+        <div class="flow-heading">
+          <div><span class="section-index">02 / A BETTER ROUTINE</span><h2>Three small steps.<br><em>A lighter semester.</em></h2></div>
+          <p>No complicated setup. No black box adding dates without asking. Your syllabus stays the source of truth; you stay in control.</p>
         </div>
-        <div class="problem-copy">
-          <p>One deadline is in a PDF. Another is in an announcement. Before long, your course plan lives in five different places.</p>
-          <p class="accent-copy">Bring the important dates into one calendar, review every detail, and keep the semester moving.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="how-it-works">
-      <div class="container">
-        <div class="section-heading centered">
-          <span class="section-label">HOW IT WORKS</span>
-          <h2>A clearer semester starts here.</h2>
-        </div>
-        <div class="steps-grid">
-          <article class="step-card">
-            <div class="step-icon upload-icon" aria-hidden="true"><span>↑</span></div>
-            <span class="step-number">01</span>
-            <h3>Upload your syllabus</h3>
-            <p>Add a PDF, text file, or paste the syllabus text directly.</p>
+        <div class="flow-steps">
+          <article class="flow-card">
+            <span class="flow-count">01 <i>—</i> BEGIN</span>
+            <div class="flow-glyph glyph-upload" aria-hidden="true"><span>↑</span><i></i></div>
+            <h3>Bring your syllabus.</h3>
+            <p>Upload a PDF or text file, or paste an announcement. Start with two courses for free.</p>
+            <span class="flow-foot">PDF · TXT · PASTE</span>
           </article>
-          <article class="step-card">
-            <div class="step-icon" aria-hidden="true"><span>✓</span></div>
-            <span class="step-number">02</span>
-            <h3>Review your deadlines</h3>
-            <p>Edit, confirm, or add dates before anything is added.</p>
+          <article class="flow-card flow-card-center">
+            <span class="flow-count">02 <i>—</i> MAKE IT YOURS</span>
+            <div class="flow-glyph glyph-review" aria-hidden="true"><span>✓</span><i></i></div>
+            <h3>See what matters.</h3>
+            <p>Review dates against the original source. Resolve conflicts and make every event yours.</p>
+            <span class="flow-foot">YOU REVIEW EVERY DATE</span>
           </article>
-          <article class="step-card">
-            <div class="step-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 21h32M16 8v8M32 8v8" fill="none" stroke="currentColor" stroke-width="3"/><path d="m20 32 3 3 6-7" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-            </div>
-            <span class="step-number">03</span>
-            <h3>Sync your calendar</h3>
-            <p>Approve your schedule and export it to your preferred calendar.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="features-section section">
-      <div class="container">
-        <div class="section-heading">
-          <span class="section-label">FEATURES</span>
-          <h2>Less admin. More room to learn.</h2>
-        </div>
-        <div class="features-grid">
-          <article><div class="feature-icon">01</div><h3>AI-verified deadline extraction</h3><p>Independent scans compare dates and flag uncertainty for your review.</p></article>
-          <article><div class="feature-icon">02</div><h3>Centralized academic calendar</h3><p>See every course and deadline in one organized view.</p></article>
-          <article><div class="feature-icon">03</div><h3>Editable deadlines</h3><p>Review and correct every event before approving it.</p></article>
-          <article><div class="feature-icon">04</div><h3>Calendar compatibility</h3><p>Export a standard .ics file for major calendar apps.</p></article>
-          <article><div class="feature-icon">05</div><h3>Affordable pay-per-use</h3><p>Two syllabi are free, with no subscriptions or recurring fees.</p></article>
-          <article><div class="feature-icon">06</div><h3>Privacy-focused processing</h3><p>Documents are sent securely for scanning and are not saved by Study Sync.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="pricing-section section" id="pricing">
-      <div class="container">
-        <div class="section-heading centered">
-          <span class="section-label">SIMPLE PRICING</span>
-          <h2>Start free. Pay only when you need to.</h2>
-        </div>
-        <div class="pricing-grid">
-          <article class="price-card">
-            <span class="price-label">FREE</span>
-            <div class="price"><strong>$0</strong><span>CAD</span></div>
-            <p>For your first two course syllabi</p>
-            <ul>
-              <li><span>✓</span> Automatic deadline extraction</li>
-              <li><span>✓</span> Centralized calendar access</li>
-              <li><span>✓</span> Calendar exports</li>
-            </ul>
-            <a class="button button-outline" href="dashboard.html">Get Started Free</a>
-          </article>
-          <article class="price-card featured">
-            <span class="price-label">ADDITIONAL SYLLABI</span>
-            <div class="price"><strong>$0.99</strong><span>CAD</span></div>
-            <p>For every syllabus after the first two</p>
-            <ul>
-              <li><span>✓</span> All features included</li>
-              <li><span>✓</span> Single, one-time payment</li>
-              <li><span>✓</span> No subscription or recurring fee</li>
-            </ul>
-            <a class="button" href="dashboard.html">Try the Demo</a>
+          <article class="flow-card">
+            <span class="flow-count">03 <i>—</i> MOVE FORWARD</span>
+            <div class="flow-glyph glyph-calendar" aria-hidden="true"><span>16</span><i></i></div>
+            <h3>Keep your head up.</h3>
+            <p>See what’s coming, filter by course, and take your calendar with you when you need it.</p>
+            <span class="flow-foot">YOUR CALENDAR, YOUR WAY</span>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="cta-section">
-      <div class="container cta-inner">
-        <div><span class="section-label">READY TO GET ORGANIZED?</span><h2>Make your next semester<br>your least stressful one.</h2></div>
-        <a class="button button-white" href="dashboard.html">Get Started for Free <span>→</span></a>
+    <section class="quote-band">
+      <div class="wrap quote-layout">
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <blockquote>Not another place to keep up with.<br><em>A little more space to think.</em></blockquote>
+        <span class="quote-attribution">THAT’S THE WHOLE POINT.</span>
+      </div>
+    </section>
+
+    <section class="features-section section-wrap">
+      <div class="wrap features-layout">
+        <div class="features-intro">
+          <span class="section-index">03 / THOUGHTFUL BY DESIGN</span>
+          <h2>Good tools<br>get out of<br><em>your way.</em></h2>
+          <p>Everything has a reason to be here. Nothing needs another login, subscription, or second-guess.</p>
+        </div>
+        <div class="features-list">
+          <article><span>01</span><div><h3>Dates with receipts.</h3><p>AI scans compare results, show source evidence, and flag anything that needs a human eye.</p></div><i>↗</i></article>
+          <article><span>02</span><div><h3>You’re always in control.</h3><p>Nothing touches your calendar until you’ve reviewed and approved every event.</p></div><i>↗</i></article>
+          <article><span>03</span><div><h3>Your information stays yours.</h3><p>Calendar lives in your browser. Uploaded documents are used for their scan, not stored.</p></div><i>↗</i></article>
+          <article><span>04</span><div><h3>Take it with you.</h3><p>Export an .ics calendar for the tools you already use, whenever you like.</p></div><i>↗</i></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing-section section-wrap" id="pricing">
+      <div class="wrap pricing-layout">
+        <div class="pricing-intro">
+          <span class="section-index">04 / NO SURPRISES</span>
+          <h2>Good planning.<br><em>Fair price.</em></h2>
+          <p>Use your first two syllabi free. After that, pay once when you choose to scan another. That’s it.</p>
+          <span class="pricing-footnote"><i>✳</i> NO PLAN TO CANCEL. NO RECURRING CHARGE.</span>
+        </div>
+        <div class="pricing-cards">
+          <article class="price-card price-free">
+            <div class="price-card-top"><span>THE STARTER</span><span>01—02</span></div>
+            <div class="price-amount"><strong>$0</strong><span>CAD / TO START</span></div>
+            <p>Two syllabi. The full picture.</p>
+            <ul><li><i>✓</i> Deadline extraction</li><li><i>✓</i> Calendar and .ics export</li><li><i>✓</i> Full review tools</li></ul>
+            <a class="price-link" href="dashboard.html">Get started free <span>↗</span></a>
+          </article>
+          <article class="price-card price-once">
+            <div class="price-card-top"><span>WHEN YOU NEED MORE</span><span>03—∞</span></div>
+            <div class="price-amount"><strong>$0.99</strong><span>CAD / EACH</span></div>
+            <p>For every syllabus after your first two.</p>
+            <ul><li><i>✓</i> Everything in the starter</li><li><i>✓</i> One simple, one-time payment</li><li><i>✓</i> No recurring fees. Ever.</li></ul>
+            <a class="price-link" href="dashboard.html">Try the demo <span>↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="last-call">
+      <div class="wrap last-call-layout">
+        <span class="section-index">YOUR SEMESTER IS ALREADY HAPPENING.</span>
+        <h2>Let’s make room<br>for <em>the good part.</em></h2>
+        <a href="dashboard.html" class="hero-button button-light">Find your footing <span aria-hidden="true">↗</span></a>
+        <span class="last-call-orbit" aria-hidden="true">S</span>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="container footer-grid">
-      <div>
-        <a class="brand footer-brand" href="index.html"><svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="9" width="34" height="30" rx="7" fill="currentColor"/><path d="M5 18h34" stroke="white"/><path d="M14 5v8M30 5v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><span>Study <strong>Sync</strong></span></a>
-        <p>Your semester, simplified.</p>
+  <footer class="home-footer">
+    <div class="wrap footer-main">
+      <div class="footer-brand-col">
+        <a class="brand-lockup footer-brand" href="index.html" aria-label="Study Sync home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i></span><span>study<span class="brand-word-accent">sync</span></span></a>
+        <p>Your semester, in good hands.</p>
       </div>
-      <div><h3>Explore</h3><a href="index.html">Home</a><a href="#how-it-works">How It Works</a><a href="#pricing">Pricing</a></div>
-      <div><h3>Product</h3><a href="dashboard.html">Dashboard</a><a href="dashboard.html#privacy">Privacy</a></div>
-      <div class="footer-note"><p>Calendar data stays in your browser. Uploaded documents are used for the scan and are not saved by Study Sync.</p><p>Study Sync is a St. Francis Xavier University BSAD 281 student project.</p></div>
+      <div class="footer-column"><span>THE PRODUCT</span><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="dashboard.html">Your workspace</a></div>
+      <div class="footer-column"><span>THE DETAILS</span><a href="dashboard.html#privacy">Privacy</a><a href="dashboard.html">Open dashboard</a></div>
+      <p class="footer-disclaimer">Calendar data stays in your browser. Documents are securely processed for their scan and are not saved by Study Sync.<br><br>Study Sync is a St. Francis Xavier University BSAD 281 student project.</p>
     </div>
+    <div class="wrap footer-bottom"><span>© STUDY SYNC</span><span>MAKE SPACE FOR WHAT’S NEXT <i>✳</i></span></div>
   </footer>
 
   <script>
-    const toggle = document.querySelector('.nav-toggle');
-    const links = document.querySelector('.nav-links');
-    toggle.addEventListener('click', () => {
-      const open = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!open));
-      links.classList.toggle('open', !open);
+    const navToggle = document.querySelector('.nav-toggle');
+    const navLinks = document.querySelector('.home-nav-links');
+    navToggle.addEventListener('click', () => {
+      const open = navToggle.getAttribute('aria-expanded') === 'true';
+      navToggle.setAttribute('aria-expanded', String(!open));
+      navLinks.classList.toggle('is-open', !open);
     });
+
+    const previewTabs = [
+      [document.getElementById('preview-calendar-toggle'), document.getElementById('preview-calendar-view')],
+      [document.getElementById('preview-focus-toggle'), document.getElementById('preview-focus-view')]
+    ];
+    previewTabs.forEach(([tab, panel]) => {
+      tab.addEventListener('click', () => {
+        previewTabs.forEach(([otherTab, otherPanel]) => {
+          const selected = otherTab === tab;
+          otherTab.classList.toggle('is-selected', selected);
+          otherTab.setAttribute('aria-selected', String(selected));
+          otherPanel.hidden = !selected;
+        });
+      });
+    });
+
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.flow-card, .manifesto-copy, .manifesto-visual, .features-list article, .price-card').forEach(element => {
+        element.classList.add('reveal-on-scroll');
+        revealObserver.observe(element);
+      });
+    }
   </script>
 </body>
 </html>
