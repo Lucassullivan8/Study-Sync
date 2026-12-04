@@ -48,6 +48,69 @@ test("validates calendar dates instead of accepting overflow dates", () => {
   assert.equal(validDate("2026-13-01"), false);
 });
 
+test("returns only course details supported by matching independent source citations", async () => {
+  const metadataSource = {
+    kind: "text",
+    text: "BUS 221 — Financial Accounting\nFall Semester 2026"
+  };
+  const course = {
+    name: { value: "Financial Accounting", quote: "Financial Accounting", page: null },
+    code: { value: "BUS 221", quote: "BUS 221", page: null },
+    academicYear: { value: "2026", quote: "2026", page: null },
+    semester: { value: "Fall", quote: "Fall Semester", page: null }
+  };
+  const output = await scanSyllabus({
+    source: metadataSource,
+    selectedYear: null,
+    sourceType: "new-syllabus",
+    apiKey: "test-key-not-used",
+    modelCall: async () => ({ ...result(), course })
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(output.course)), {
+    name: { value: "Financial Accounting", citations: [{ quote: "Financial Accounting", page: null }] },
+    code: { value: "BUS 221", citations: [{ quote: "BUS 221", page: null }] },
+    academicYear: { value: "2026", citations: [{ quote: "2026", page: null }] },
+    semester: { value: "Fall", citations: [{ quote: "Fall Semester", page: null }] }
+  });
+
+  let calls = 0;
+  const inconsistent = await scanSyllabus({
+    source: metadataSource,
+    selectedYear: null,
+    sourceType: "new-syllabus",
+    apiKey: "test-key-not-used",
+    modelCall: async () => {
+      calls += 1;
+      return {
+        ...result(),
+        course: {
+          ...course,
+          code: calls === 1
+            ? course.code
+            : { value: "BUS 222", quote: "BUS 221", page: null }
+        }
+      };
+    }
+  });
+  assert.equal(inconsistent.course.name.value, "Financial Accounting");
+  assert.equal(inconsistent.course.code, null);
+
+  const unsupportedValue = await scanSyllabus({
+    source: metadataSource,
+    selectedYear: null,
+    sourceType: "new-syllabus",
+    apiKey: "test-key-not-used",
+    modelCall: async () => ({
+      ...result(),
+      course: {
+        ...course,
+        code: { value: "BUS 222", quote: "BUS 221", page: null }
+      }
+    })
+  });
+  assert.equal(unsupportedValue.course.code, null);
+});
+
 test("checks Google's ListModels catalog for the exact model and generateContent", async () => {
   let requestedUrl;
   const found = await listModelSupportsGenerateContent("test-api-key", async (url, options) => {
@@ -498,7 +561,6 @@ test("verifies the password on every API request without Redis or signed tokens"
     headers: requestHeaders,
     body: {
       source: { kind: "text", text: source.text },
-      courseName: "Financial Accounting",
       sourceType: "new-syllabus"
     }
   };
@@ -510,6 +572,7 @@ test("verifies the password on every API request without Redis or signed tokens"
   const successfulScan = await invoke(scanHandler, request);
   assert.equal(successfulScan.statusCode, 200);
   assert.equal(successfulScan.json.deadlines[0].date, "2026-10-02");
+  assert.equal(successfulScan.json.course.name, null);
   assert.equal(geminiCalls, 2);
   assert.equal(modelListCalls, 1);
 

@@ -73,8 +73,6 @@ module.exports = async function handler(req, res) {
   } else {
     return sendJson(res, 400, { error: "Provide a PDF or syllabus text." });
   }
-  if (!courseName) return sendJson(res, 400, { error: "Enter a course name before scanning." });
-
   try {
     const result = await scanSyllabus({
       source,

@@ -71,75 +71,86 @@
 
       <section id="upload" class="dashboard-section" hidden>
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">A SMALL RESET FOR YOUR SEMESTER <span>·</span> STEP 01 / 02</p><h1>Let’s find your <em>dates.</em></h1><p class="dashboard-intro">Bring a course outline or announcement. We’ll find the dates; you’ll give them a quick once-over.</p></div>
+          <div><p class="section-kicker">SYLLABUS SCANNER</p><h1>Upload once.<br><em>We’ll do the sorting.</em></h1><p class="dashboard-intro">Add a syllabus. Study Sync will identify the course, find its deadlines, and show you the source before anything reaches your calendar.</p></div>
         </div>
         <div class="upload-layout">
           <section class="panel upload-panel">
-            <div class="upload-panel-heading"><span class="step-disc">01</span><div><p class="section-kicker">FIRST, THE SOURCE</p><h2>Where should we look?</h2></div></div>
-            <div class="upload-fields">
-              <label class="course-field">Course name
-                <input id="course-name" type="text" placeholder="e.g. Financial Accounting" maxlength="80">
-              </label>
-              <label class="course-field" for="source-type">What are you adding?
-                <select id="source-type">
-                  <option value="new-syllabus">A new syllabus</option>
-                  <option value="updated-syllabus">An updated syllabus</option>
-                  <option value="instructor-announcement">An instructor announcement</option>
-                </select>
-              </label>
-              <div class="academic-year-row">
-                <label for="academic-year">Academic year</label>
-                <select id="academic-year" aria-label="Academic year">
-                  <option value="">Use the year stated in the document</option>
-                </select>
-              </div>
-            </div>
+            <div class="upload-panel-heading"><span class="step-disc">01</span><div><p class="section-kicker">START WITH THE SYLLABUS</p><h2>Choose a course document</h2></div></div>
             <div class="upload-dropzone-wrap">
-              <span class="upload-dropzone-kicker">ADD YOUR DOCUMENT</span>
+              <span class="upload-dropzone-kicker">PDF OR TEXT FILE</span>
               <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload syllabus PDF or text file">
-              <input id="file-input" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
+                <input id="file-input" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
                 <span class="dropzone-icon" aria-hidden="true"><span>↑</span></span>
-                <strong>Drop a syllabus right here.</strong>
-                <small>PDF or TXT <i>·</i> Up to 3 MB PDF / 200 KB text</small>
-                <button class="button button-small" id="browse-files" type="button">Choose a file <span>↗</span></button>
+                <strong>Drag your syllabus here</strong>
+                <small>We’ll read course details and deadlines for you.</small>
+                <button class="button button-small" id="browse-files" type="button">Choose a file</button>
+                <span class="upload-file-limits">PDF up to 3 MB <i>·</i> TXT up to 200 KB</span>
               </div>
               <div id="file-status" class="file-status" aria-live="polite"><span>●</span> No file selected</div>
             </div>
-            <div class="or-divider"><span>OR TAKE THE SHORTCUT</span></div>
-            <label class="paste-label" for="pasted-text">Paste the useful bit
-              <small>Course dates, deadline list, or the instructor’s update.</small>
-            </label>
-            <textarea id="pasted-text" rows="7" placeholder="Paste course deadlines or an instructor's date-change announcement..."></textarea>
-            <p class="privacy-notice" id="privacy"><span>✳</span><span>Just so you know: your document is sent securely to Google Gemini for this scan and is not saved by Study Sync. Avoid including sensitive personal information. Scan access is limited to five scans per hour.</span></p>
-            <div class="upload-actions">
-              <button class="button button-outline" id="sample-syllabus" type="button">Load sample syllabus</button>
-              <button class="button" id="process-syllabus" type="button">Find my dates <span>↗</span></button>
+            <div class="upload-primary-actions">
+              <button class="button" id="process-syllabus" type="button">Scan syllabus <span>→</span></button>
+              <button class="button button-outline" id="sample-syllabus" type="button">Try a sample</button>
             </div>
+            <p class="privacy-notice" id="privacy"><span>✓</span><span>Documents are sent securely to Gemini for scanning and are not saved by Study Sync. Your calendar stays in this browser.</span></p>
+            <details class="announcement-option">
+              <summary>Adding an instructor announcement instead?</summary>
+              <div class="announcement-fields">
+                <label class="paste-label" for="pasted-text">Paste the announcement text</label>
+                <textarea id="pasted-text" rows="5" placeholder="Paste the announcement that changes or adds course dates..."></textarea>
+              </div>
+            </details>
+            <details class="advanced-settings">
+              <summary>Advanced settings</summary>
+              <div class="advanced-fields">
+                <label class="course-field" for="source-type">Document type
+                  <select id="source-type">
+                    <option value="new-syllabus">New syllabus</option>
+                    <option value="updated-syllabus">Updated syllabus</option>
+                    <option value="instructor-announcement">Instructor announcement</option>
+                  </select>
+                </label>
+                <label class="course-field" for="academic-year">Use this year only when a deadline omits its year
+                  <select id="academic-year" aria-label="Academic year">
+                    <option value="">Do not choose a year</option>
+                  </select>
+                </label>
+                <p>Leave this blank to avoid assuming a year that isn’t clear in the document.</p>
+              </div>
+            </details>
           </section>
 
           <section class="panel review-panel">
             <div class="review-heading">
-              <div class="upload-panel-heading"><span class="step-disc step-disc-muted">02</span><div><p class="section-kicker">THEN, MAKE IT YOURS</p><h2>Your dates, with proof.</h2></div></div>
-              <button class="text-button" id="add-deadline" type="button">＋ Add a date</button>
+              <div><p class="section-kicker">STEP 02 · REVIEW BEFORE ADDING</p><h2>Check the course and deadlines</h2></div>
+              <button class="text-button" id="add-deadline" type="button">＋ Add a deadline</button>
             </div>
-            <div class="review-intro"><span class="review-shield" aria-hidden="true">✓</span><p><strong>Nothing gets added without you.</strong><br>Check the dates against the source, make any changes, then approve your calendar.</p></div>
+            <div class="course-details" id="course-details" hidden>
+              <div class="course-details-heading"><div><span class="review-shield" aria-hidden="true">✓</span><div><strong id="course-match-title">Course details identified</strong><small id="course-match-note">Check or correct anything before approving.</small></div></div><span class="course-source-badge" id="course-source-badge">GEMINI IDENTIFIED</span></div>
+              <div class="course-details-fields">
+                <label class="metadata-field" for="course-name">Course name<input id="course-name" type="text" maxlength="80" autocomplete="off"></label>
+                <label class="metadata-field" for="course-code">Course code<input id="course-code" type="text" maxlength="40" autocomplete="off"></label>
+                <label class="metadata-field" for="course-year">Academic year<input id="course-year" type="text" maxlength="24" autocomplete="off"></label>
+                <label class="metadata-field" for="course-semester">Semester<input id="course-semester" type="text" maxlength="40" autocomplete="off"></label>
+              </div>
+              <div class="course-missing-note" id="course-missing-note" aria-live="polite"></div>
+            </div>
+            <div class="review-intro"><span class="review-shield" aria-hidden="true">✓</span><p><strong>Nothing is added until you approve it.</strong><br>Check the source evidence, resolve any conflicts, then add selected deadlines to your calendar.</p></div>
             <div id="review-empty" class="review-empty">
               <div class="empty-scan-graphic" aria-hidden="true"><span class="scan-paper"><i></i><i></i><i></i><b>+</b></span><span class="scan-cross">✳</span></div>
-              <h3>Your dates will land here.</h3>
-              <p>Upload or paste a syllabus to get started. We’ll show our work so you can check each date.</p>
-              <span class="evidence-stamp">SOURCE-VERIFIED · HUMAN-APPROVED</span>
+              <h3>Your results will appear here.</h3>
+              <p>Scan a syllabus to see the identified course details and every deadline, with its source evidence.</p>
             </div>
             <div id="scan-notices" class="scan-notices" aria-live="polite"></div>
             <div id="review-table-wrap" hidden>
-              <div class="table-scroll">
-                <table class="review-table">
-                  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all deadlines"></th><th>Course</th><th>Event title</th><th>Date</th><th>Start</th><th>End</th><th>Category</th><th>Review status</th><th>Source evidence</th><th>Actions</th></tr></thead>
-                  <tbody id="review-table-body"></tbody>
-                </table>
+              <div class="review-toolbar">
+                <label><input type="checkbox" id="select-all" aria-label="Select all eligible deadlines"> Select all verified</label>
+                <span>Verified dates are selected automatically. Tentative dates and conflicts need your attention.</span>
               </div>
+              <div id="review-table-body" class="deadline-list"></div>
               <div class="review-footer">
                 <p id="review-warning"></p>
-                <button class="button" id="approve-events" type="button">Approve and Add to Calendar</button>
+                <button class="button" id="approve-events" type="button">Add selected deadlines to calendar <span>→</span></button>
               </div>
             </div>
           </section>
