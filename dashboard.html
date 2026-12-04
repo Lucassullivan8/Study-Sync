@@ -22,6 +22,9 @@
 
   <main class="dashboard-shell">
     <aside class="dashboard-sidebar" aria-label="Dashboard sections">
+      <p class="sidebar-caption">WORKSPACE</p>
+      <div class="sidebar-workspace"><span class="workspace-mark">F</span><span><strong>Fall semester</strong><small>Student workspace</small></span></div>
+      <p class="sidebar-caption sidebar-caption-sections">YOUR SEMESTER</p>
       <button class="sidebar-link active" data-target="overview" type="button"><span>▦</span> Overview</button>
       <button class="sidebar-link" data-target="upload" type="button"><span>↑</span> Add Syllabus</button>
       <button class="sidebar-link" data-target="calendar" type="button"><span>□</span> Calendar</button>
@@ -32,7 +35,7 @@
     <div class="dashboard-content">
       <section id="overview" class="dashboard-section">
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">STUDENT DASHBOARD</p><h1>My Semester</h1></div>
+          <div><p class="section-kicker">STUDENT DASHBOARD</p><h1>My Semester</h1><p class="dashboard-intro">Your courses, deadlines, and next steps — all in one place.</p></div>
           <button class="button" id="quick-upload" type="button"><span>＋</span> Add Syllabus</button>
         </div>
 
@@ -45,11 +48,12 @@
 
         <div class="overview-grid">
           <section class="panel upload-compact">
-            <div class="panel-heading"><div><p class="section-kicker">QUICK ACTION</p><h2>Upload a syllabus</h2></div></div>
+            <div class="panel-heading"><div><p class="section-kicker">GET STARTED</p><h2>Bring your courses together</h2></div></div>
             <button class="dropzone" id="quick-dropzone" type="button">
               <span class="dropzone-icon">↑</span>
-              <strong>Drop a PDF or TXT here</strong>
-              <small>or browse your device</small>
+              <strong>Start with a syllabus</strong>
+              <small>We’ll find the dates. You stay in control.</small>
+              <span class="dropzone-cta">Upload a document <span aria-hidden="true">→</span></span>
             </button>
           </section>
           <section class="panel upcoming-panel">
@@ -61,11 +65,11 @@
 
       <section id="upload" class="dashboard-section" hidden>
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">SYLLABUS IMPORT</p><h1>Add a syllabus</h1></div>
+          <div><p class="section-kicker">SYLLABUS IMPORT</p><h1>Add a syllabus</h1><p class="dashboard-intro">Extract key dates, check the evidence, then choose what belongs in your calendar.</p></div>
         </div>
         <div class="upload-layout">
           <section class="panel upload-panel">
-            <div class="panel-heading"><div><p class="section-kicker">SOURCE DOCUMENT</p><h2>Upload syllabus</h2></div></div>
+            <div class="panel-heading"><div><p class="section-kicker">STEP 01 · ADD YOUR SOURCE</p><h2>Course details</h2></div></div>
             <label class="course-field">Course name
               <input id="course-name" type="text" placeholder="e.g. Financial Accounting" maxlength="80">
             </label>
@@ -85,7 +89,7 @@
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload syllabus PDF or text file">
               <input id="file-input" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
               <span class="dropzone-icon">↑</span>
-              <strong>Drag and drop a document</strong>
+              <strong>Drop your syllabus here</strong>
               <small>PDF or TXT · Up to 3 MB PDF / 200 KB text</small>
               <button class="button button-small" id="browse-files" type="button">Browse files</button>
             </div>
@@ -102,9 +106,10 @@
 
           <section class="panel review-panel">
             <div class="panel-heading">
-              <div><p class="section-kicker">MANUAL REVIEW</p><h2>Review extracted deadlines</h2></div>
+              <div><p class="section-kicker">STEP 02 · CHECK BEFORE ADDING</p><h2>Review extracted dates</h2></div>
               <button class="text-button" id="add-deadline" type="button">＋ Add missing</button>
             </div>
+            <p class="review-intro">Every date includes its source in the syllabus. Resolve anything flagged before approving.</p>
             <div id="review-empty" class="review-empty">
               <span>✓</span>
               <h3>Ready for review</h3>
@@ -129,7 +134,7 @@
 
       <section id="calendar" class="dashboard-section" hidden>
         <div class="dashboard-title-row">
-          <div><p class="section-kicker">ACADEMIC CALENDAR</p><h1 id="calendar-title">Calendar</h1></div>
+          <div><p class="section-kicker">ACADEMIC CALENDAR</p><h1 id="calendar-title">Calendar</h1><p class="dashboard-intro">A clear view of what’s coming up across your courses.</p></div>
           <button class="button button-outline" id="export-events" type="button">↓ Export .ics</button>
         </div>
         <div class="calendar-layout">
