@@ -305,12 +305,16 @@ Final exam is December 10, 2026 at 1:00 PM.`
     });
   }
 
-  async function handleFile(file) {
+  function handleFile(file) {
     const status = document.getElementById("file-status");
+    if (pendingIsSample) document.getElementById("pasted-text").value = "";
+    pendingSource = null;
+    pendingIsSample = false;
     const name = file.name.toLowerCase();
     if (!name.endsWith(".pdf") && !name.endsWith(".txt")) {
       status.textContent = "Unsupported file. Please choose a PDF or TXT file.";
       status.style.color = "var(--danger)";
+      document.getElementById("file-input").value = "";
       return;
     }
     const maxBytes = name.endsWith(".pdf") ? 3 * 1024 * 1024 : 200 * 1024;
@@ -319,6 +323,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
         ? "File is too large. Please choose a PDF no larger than 3 MB."
         : "File is too large. Please choose a text file no larger than 200 KB.";
       status.style.color = "var(--danger)";
+      document.getElementById("file-input").value = "";
       return;
     }
     status.style.color = "";
@@ -381,16 +386,14 @@ Final exam is December 10, 2026 at 1:00 PM.`
     renderReview();
 
     try {
-      let pdfText = "";
       if (file) {
         if (file.name.toLowerCase().endsWith(".pdf")) {
           if (file.size > 3 * 1024 * 1024) throw new Error("PDF files must be 3 MB or smaller.");
-          const metadata = await extractPdfMetadata(file);
-          pdfText = metadata.text;
+          const pageCount = await extractPdfPageCount(file);
           source = {
             kind: "pdf",
             base64: await fileToBase64(file),
-            pageCount: metadata.pageCount
+            pageCount
           };
         } else {
           if (file.size > 200 * 1024) throw new Error("Text files must be 200 KB or smaller.");
@@ -407,8 +410,22 @@ Final exam is December 10, 2026 at 1:00 PM.`
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source, selectedYear, sourceType })
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "The syllabus could not be scanned.");
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error(response.ok
+          ? "The scan service returned an unreadable response. Please try again."
+          : "The scan service is unavailable. Please try again later.");
+      }
+      if (!response.ok) {
+        throw new Error(result && typeof result.error === "string"
+          ? result.error
+          : "The syllabus could not be scanned.");
+      }
+      if (!result || typeof result !== "object" || !Array.isArray(result.deadlines)) {
+        throw new Error("The scan service returned an incomplete response. Please try again.");
+      }
 
       detectedCourse = courseInfoFromResult(result.course);
       detectedCourseEvidence = result.course || {};
@@ -444,18 +461,12 @@ Final exam is December 10, 2026 at 1:00 PM.`
     }
   }
 
-  async function extractPdfMetadata(file) {
-    if (!window.pdfjsLib) return { pageCount: null, text: "" };
+  async function extractPdfPageCount(file) {
+    if (!window.pdfjsLib) return null;
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const buffer = await file.arrayBuffer();
     const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
-    let fullText = "";
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-      const page = await pdf.getPage(pageNumber);
-      const content = await page.getTextContent();
-      fullText += content.items.map(item => item.str).join(" ") + "\n";
-    }
-    return { pageCount: pdf.numPages, text: fullText.trim() };
+    return pdf.numPages;
   }
 
   async function fileToBase64(file) {

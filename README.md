@@ -10,7 +10,7 @@ Study Sync turns course syllabi and instructor announcements into reviewable aca
 - Manual approval for deadline imports and instructor-announcement calendar updates
 - Duplicate prevention, monthly calendar, filters, and `.ics` export
 - First two syllabi free, then a clearly labeled $0.99 CAD demo payment flow per syllabus
-- Browser-local calendar data; uploaded documents are sent for scanning but are not stored by Study Sync
+- Browser-local calendar data and source quotations; uploaded files are sent to Google Gemini for AI processing but are not stored by Study Sync
 - Open access and best-effort in-memory scan rate limits
 
 ## Publish the website on GitHub Pages
@@ -35,7 +35,7 @@ Basic rate limits are held in server memory: five scans per IP per hour and 30 s
 
 Use the Gemini API key configured in Vercel as `GEMINI_API_KEY`. The scanner uses the exact stable model ID `gemini-3.5-flash-lite` with the Gemini API `v1beta` ListModels and `generateContent` endpoints. Before scanning, it checks Google's ListModels response with your configured key and confirms that this model supports `generateContent`; the check is cached briefly per server instance. Google's model documentation lists PDF input support and free-tier token pricing for [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite). Account eligibility, free-tier quotas, and availability can still vary.
 
-The API has a 3 MB PDF limit and a 200 KB text limit to stay below Vercel's request-body cap. The API key is never included in the browser code. Documents are processed in memory for the request and are not saved to local or remote storage by Study Sync. Gemini requests are subject to Google's service and data terms.
+The API has a 3 MB PDF limit and a 200 KB text limit to stay below Vercel's request-body cap. The API key is never included in the browser code. Uploaded files are processed in memory for the request and are not saved to local or remote storage by Study Sync. Approved events and their source quotations are saved in the current browser's localStorage. Gemini requests are subject to Google's service and data terms; students should verify AI-generated deadlines against their original syllabus.
 
 ## Test
 
