@@ -114,7 +114,7 @@
             <div id="review-table-wrap" hidden>
               <div class="table-scroll">
                 <table class="review-table">
-                  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all deadlines"></th><th>Course</th><th>Event title</th><th>Date</th><th>Time</th><th>Category</th><th>Review status</th><th>Source evidence</th><th>Actions</th></tr></thead>
+                  <thead><tr><th><input type="checkbox" id="select-all" aria-label="Select all deadlines"></th><th>Course</th><th>Event title</th><th>Date</th><th>Start</th><th>End</th><th>Category</th><th>Review status</th><th>Source evidence</th><th>Actions</th></tr></thead>
                   <tbody id="review-table-body"></tbody>
                 </table>
               </div>
@@ -195,7 +195,7 @@
       <input type="hidden" id="edit-event-id">
       <label>Course name<input id="edit-course" type="text"></label>
       <label>Event title<input id="edit-title" type="text"></label>
-      <div class="modal-form-row"><label>Date<input id="edit-date" type="date"></label><label>Time<input id="edit-time" type="time"></label></div>
+      <div class="modal-form-row"><label>Date<input id="edit-date" type="date"></label><label>Start time<input id="edit-time" type="time"></label><label>End time<input id="edit-end-time" type="time"></label></div>
       <label>Category<select id="edit-category"><option value="assignment">Assignment</option><option value="midterm">Midterm</option><option value="final">Final exam</option><option value="quiz">Quiz</option><option value="project">Project</option><option value="presentation">Presentation</option><option value="other">Other</option></select></label>
       <div class="modal-actions"><button class="button button-danger" id="delete-event" type="button">Delete</button><button class="button" id="save-event" type="button">Save changes</button></div>
     </section>

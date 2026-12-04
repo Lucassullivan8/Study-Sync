@@ -130,6 +130,27 @@ test("marks matching independent scans verified with original quotation", async 
   assert.equal(output.deadlines[0].citations[0].quote, "Assignment 1 is due October 2, 2026.");
 });
 
+test("preserves explicitly supplied examination start and end times", async () => {
+  const examQuote = "The midterm exam runs October 16, 2026 from 2:00 PM to 4:00 PM.";
+  const exam = {
+    title: "Midterm exam",
+    date: "2026-10-16",
+    startTime: "14:00",
+    endTime: "16:00",
+    category: "midterm",
+    quote: examQuote,
+    page: null
+  };
+  const output = await reconcileScans(
+    result([exam]),
+    result([exam]),
+    { kind: "text", text: examQuote },
+    () => assert.fail("Matching exams should not need a third scan.")
+  );
+  assert.equal(output.deadlines[0].time, "14:00");
+  assert.equal(output.deadlines[0].endTime, "16:00");
+});
+
 test("keeps PDF page citations and downgrades citations outside the document", async () => {
   const pdfSource = { kind: "pdf", base64: "cGRm", pageCount: 2 };
   const pageTwo = {
@@ -213,6 +234,140 @@ test("keeps conflicting times on the same date unresolved", async () => {
   assert.equal(output.deadlines[0].status, "conflicting");
   assert.equal(output.deadlines[0].selected, false);
   assert.equal(output.deadlines[0].options.length, 2);
+});
+
+test("keeps both conflicting dates in the review row without a default date input", () => {
+  const script = fs.readFileSync(path.join(__dirname, "../script.js"), "utf8");
+  const elements = {
+    "review-empty": {
+      hidden: false,
+      querySelector() { return { textContent: "" }; }
+    },
+    "review-table-wrap": { hidden: true },
+    "review-table-body": {
+      innerHTML: "",
+      querySelectorAll() { return []; }
+    }
+  };
+  const context = {
+    document: {
+      addEventListener() {},
+      getElementById(id) { return elements[id]; }
+    },
+    localStorage: { getItem() { return null; } },
+    window: {}
+  };
+  vm.runInNewContext(script, context);
+  const conflict = {
+    title: "Assignment 1",
+    course: "Financial Accounting",
+    date: "",
+    time: "",
+    status: "conflicting",
+    selected: false,
+    options: [
+      { date: "2026-10-02", time: "", citations: [{ quote: "Old due date", page: 1 }] },
+      { date: "2026-10-03", time: "", citations: [{ quote: "Corrected due date", page: 2 }] }
+    ]
+  };
+  context.window.StudySync.renderReview([conflict]);
+  assert.equal(elements["review-empty"].hidden, true);
+  assert.equal(elements["review-table-wrap"].hidden, false);
+  assert.match(elements["review-table-body"].innerHTML, /2026-10-02/);
+  assert.match(elements["review-table-body"].innerHTML, /2026-10-03/);
+  assert.match(elements["review-table-body"].innerHTML, /Page 1/);
+  assert.match(elements["review-table-body"].innerHTML, /Page 2/);
+  assert.match(elements["review-table-body"].innerHTML, /disabled/);
+  assert.doesNotMatch(elements["review-table-body"].innerHTML, /type="date"/);
+
+  const resolved = context.window.StudySync.resolveReviewConflict(conflict, conflict.options[1]);
+  assert.equal(resolved.date, "2026-10-03");
+  assert.equal(resolved.status, "resolved");
+  assert.equal(resolved.selected, false);
+  assert.equal(resolved.citations[0].quote, "Corrected due date");
+});
+
+test("renders extracted deadlines instead of the empty state and keeps tentative events unselected", () => {
+  const script = fs.readFileSync(path.join(__dirname, "../script.js"), "utf8");
+  const elements = {
+    "review-empty": {
+      hidden: false,
+      querySelector() { return { textContent: "" }; }
+    },
+    "review-table-wrap": { hidden: true },
+    "review-table-body": {
+      innerHTML: "",
+      querySelectorAll() { return []; }
+    }
+  };
+  const context = {
+    document: {
+      addEventListener() {},
+      getElementById(id) { return elements[id]; }
+    },
+    localStorage: { getItem() { return null; } },
+    window: {}
+  };
+  vm.runInNewContext(script, context);
+  context.window.StudySync.renderReview([
+    {
+      title: "Quiz 1",
+      course: "Finance",
+      date: "2026-10-09",
+      time: "",
+      endTime: "",
+      status: "verified",
+      selected: true,
+      citations: [{ quote: "Quiz 1: October 9, 2026.", page: 2 }]
+    },
+    {
+      title: "Assignment 2",
+      course: "Finance",
+      date: "2026-10-12",
+      time: "",
+      status: "tentative",
+      selected: false,
+      citations: []
+    }
+  ]);
+  assert.equal(elements["review-empty"].hidden, true);
+  assert.equal(elements["review-table-wrap"].hidden, false);
+  assert.match(elements["review-table-body"].innerHTML, /Quiz 1/);
+  assert.match(elements["review-table-body"].innerHTML, /Page 2/);
+  assert.match(elements["review-table-body"].innerHTML, /review-status tentative/);
+  const checkboxTags = elements["review-table-body"].innerHTML.match(/<input type="checkbox" class="review-select"[^>]*>/g);
+  assert.equal(checkboxTags.length, 2);
+  assert.match(checkboxTags[0], /checked/);
+  assert.doesNotMatch(checkboxTags[1], /checked/);
+  assert.match(fs.readFileSync(path.join(__dirname, "../style.css"), "utf8"),
+    /\.review-empty\[hidden\].*display:\s*none\s*!important/);
+});
+
+test("exports all-day deadlines without invented times and timed exams with stated end times", () => {
+  const script = fs.readFileSync(path.join(__dirname, "../script.js"), "utf8");
+  const context = {
+    document: { addEventListener() {} },
+    localStorage: { getItem() { return null; } },
+    window: {}
+  };
+  vm.runInNewContext(script, context);
+  const content = context.window.StudySync.buildICSContent([
+    { id: "all-day", date: "2026-10-02", title: "Quiz", course: "Finance" },
+    { id: "exam", date: "2026-10-16", time: "14:00", endTime: "16:00", title: "Midterm", course: "Finance" },
+    { id: "no-end", date: "2026-10-20", time: "09:00", title: "Office presentation", course: "Finance" }
+  ]);
+  const allDay = content.split("UID:all-day@studysync.local")[1].split("END:VEVENT")[0];
+  assert.match(allDay, /DTSTART;VALUE=DATE:20261002/);
+  assert.match(allDay, /DTEND;VALUE=DATE:20261003/);
+  assert.doesNotMatch(allDay, /(?:DTSTART|DTEND):\d{8}T/);
+
+  const exam = content.split("UID:exam@studysync.local")[1].split("END:VEVENT")[0];
+  assert.match(exam, /DTSTART:20261016T140000/);
+  assert.match(exam, /DTEND:20261016T160000/);
+
+  const noEndTime = content.split("UID:no-end@studysync.local")[1].split("END:VEVENT")[0];
+  assert.match(noEndTime, /DTSTART:20261020T090000/);
+  assert.doesNotMatch(noEndTime, /DTEND/);
 });
 
 test("reports a deadline without a date without manufacturing one", async () => {

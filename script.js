@@ -338,12 +338,12 @@ Final exam is December 10, 2026 at 1:00 PM.`
     return btoa(binary);
   }
 
-  function renderReview() {
+  function renderReview(events = reviewEvents) {
     const empty = document.getElementById("review-empty");
     const wrap = document.getElementById("review-table-wrap");
     const body = document.getElementById("review-table-body");
     if (!body) return;
-    if (!reviewEvents.length) {
+    if (!events.length) {
       empty.hidden = false;
       wrap.hidden = true;
       empty.querySelector("h3").textContent = "No dated deadlines found";
@@ -352,25 +352,31 @@ Final exam is December 10, 2026 at 1:00 PM.`
     }
     empty.hidden = true;
     wrap.hidden = false;
-    body.innerHTML = reviewEvents.map((event, index) => {
+    body.innerHTML = events.map((event, index) => {
       const status = event.duplicateOf ? "duplicate" : event.status || "tentative";
       const citations = event.citations || [];
       const evidence = event.options
-        ? `<select class="review-conflict-choice" data-index="${index}" aria-label="Choose a date to resolve the conflict"><option value="">Choose a date to resolve</option>${event.options.map((option, optionIndex) => `<option value="${optionIndex}">${escapeHTML(option.date)}${option.time ? ` ${escapeHTML(option.time)}` : ""}</option>`).join("")}</select>${event.options.map(option => (option.citations || []).map(citation => `<blockquote>${escapeHTML(citation.quote)}${citation.page ? ` <strong>· p. ${citation.page}</strong>` : ""}</blockquote>`).join("")).join("")}`
+        ? `<select class="review-conflict-choice" data-index="${index}" aria-label="Choose a date to resolve the conflict"><option value="">Choose a date to resolve</option>${event.options.map((option, optionIndex) => `<option value="${optionIndex}">${escapeHTML(option.date)}${option.time ? ` · ${escapeHTML(formatTime(option.time))}` : ""}${option.endTime ? `–${escapeHTML(formatTime(option.endTime))}` : ""}</option>`).join("")}</select>${event.options.map(option => `<div class="conflict-evidence"><strong>${escapeHTML(option.date)}${option.time ? ` · ${escapeHTML(formatTime(option.time))}` : ""}${option.endTime ? `–${escapeHTML(formatTime(option.endTime))}` : ""}</strong>${(option.citations || []).map(citation => `<blockquote>“${escapeHTML(citation.quote)}”${citation.page ? ` <strong>· Page ${citation.page}</strong>` : ""}</blockquote>`).join("")}</div>`).join("")}`
         : citations.length
-          ? `<details><summary>${citations.length} source quote${citations.length === 1 ? "" : "s"}</summary>${citations.map(citation => `<blockquote>“${escapeHTML(citation.quote)}”${citation.page ? ` <strong>· p. ${citation.page}</strong>` : ""}</blockquote>`).join("")}</details>`
+          ? citations.map(citation => `<blockquote>“${escapeHTML(citation.quote)}”${citation.page ? ` <strong>· Page ${citation.page}</strong>` : ""}</blockquote>`).join("")
           : "No source quotation could be verified.";
       const changeNote = event.changeFrom
         ? `<span class="change-note">Updates ${escapeHTML(event.previousDate)} → ${escapeHTML(event.date)}</span>`
         : event.duplicateOf
           ? '<span class="change-note">Already in calendar</span>'
           : "";
+      const dateField = event.status === "conflicting"
+        ? `<div class="conflicting-date-list">${(event.options || []).map(option =>
+          `<span>${escapeHTML(option.date)}</span>`
+        ).join("")}</div>`
+        : `<input type="date" class="review-date" data-index="${index}" value="${escapeHTML(event.date || "")}" aria-label="Event date">`;
       return `<tr>
-        <td><input type="checkbox" class="review-select" data-index="${index}" ${event.selected ? "checked" : ""} aria-label="Select ${escapeHTML(event.title)}"></td>
+        <td><input type="checkbox" class="review-select" data-index="${index}" ${event.selected && status !== "conflicting" ? "checked" : ""} ${status === "conflicting" ? "disabled" : ""} aria-label="Select ${escapeHTML(event.title)}"></td>
         <td><input type="text" class="review-course" data-index="${index}" value="${escapeHTML(event.course)}" aria-label="Course name"></td>
         <td><input type="text" class="review-title" data-index="${index}" value="${escapeHTML(event.title)}" aria-label="Event title"></td>
-        <td><input type="date" class="review-date" data-index="${index}" value="${escapeHTML(event.date || "")}" aria-label="Event date"></td>
-        <td><input type="time" class="review-time" data-index="${index}" value="${escapeHTML(event.time || "")}" aria-label="Event time"></td>
+        <td>${dateField}</td>
+        <td><input type="time" class="review-time" data-index="${index}" value="${escapeHTML(event.time || "")}" aria-label="Start time"></td>
+        <td><input type="time" class="review-end-time" data-index="${index}" value="${escapeHTML(event.endTime || "")}" aria-label="End time"></td>
         <td><select class="review-category" data-index="${index}" aria-label="Event category">${categoryOptions(event.category)}</select></td>
         <td><span class="review-status ${escapeHTML(status)}">${escapeHTML(status)}</span>${changeNote}</td>
         <td class="evidence-cell">${evidence}</td>
@@ -402,6 +408,9 @@ Final exam is December 10, 2026 at 1:00 PM.`
     body.querySelectorAll(".review-time").forEach(input => input.addEventListener("change", () => {
       reviewEvents[Number(input.dataset.index)].time = input.value;
     }));
+    body.querySelectorAll(".review-end-time").forEach(input => input.addEventListener("change", () => {
+      reviewEvents[Number(input.dataset.index)].endTime = input.value;
+    }));
     body.querySelectorAll(".review-category").forEach(input => input.addEventListener("change", () => {
       reviewEvents[Number(input.dataset.index)].category = input.value;
     }));
@@ -410,13 +419,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
       const event = reviewEvents[Number(input.dataset.index)];
       const option = event.options[Number(input.value)];
       if (!option) return;
-      event.date = option.date;
-      event.time = option.time || "";
-      event.citations = option.citations || [];
-      delete event.options;
-      event.status = "tentative";
-      event.manuallyResolved = true;
-      event.selected = true;
+      resolveReviewConflict(event, option);
       refreshReviewMatch(event);
       renderReview();
     }));
@@ -424,6 +427,18 @@ Final exam is December 10, 2026 at 1:00 PM.`
       reviewEvents.splice(Number(button.dataset.deleteIndex), 1);
       renderReview();
     }));
+  }
+
+  function resolveReviewConflict(event, option) {
+    event.date = option.date;
+    event.time = option.time || "";
+    event.endTime = option.endTime || "";
+    event.citations = option.citations || [];
+    delete event.options;
+    event.status = "resolved";
+    event.manuallyResolved = true;
+    event.selected = false;
+    return event;
   }
 
   function renderScanNotices(missing) {
@@ -560,7 +575,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
       if (duplicate) return;
       data.events.push({
         id: uid("event"), course: event.course.trim(), title: event.title.trim(),
-        date: event.date, time: event.time || "", category: event.category,
+        date: event.date, time: event.time || "", endTime: event.endTime || "", category: event.category,
         verificationStatus: event.status, citations: event.citations || []
       });
       if (!data.courses.includes(event.course.trim())) data.courses.push(event.course.trim());
@@ -687,6 +702,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
     document.getElementById("edit-title").value = event.title;
     document.getElementById("edit-date").value = event.date;
     document.getElementById("edit-time").value = event.time || "";
+    document.getElementById("edit-end-time").value = event.endTime || "";
     document.getElementById("edit-category").value = event.category || "other";
     document.getElementById("event-modal").hidden = false;
   }
@@ -706,6 +722,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
     event.title = title;
     event.date = date;
     event.time = document.getElementById("edit-time").value;
+    event.endTime = document.getElementById("edit-end-time").value;
     event.category = document.getElementById("edit-category").value;
     if (!data.courses.includes(course)) data.courses.push(course);
     saveData();
@@ -743,7 +760,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
       const date = new Date(`${event.date}T00:00:00`);
       return `<button type="button" class="upcoming-item" data-open-event="${event.id}" style="width:100%;border:0;border-bottom:1px solid #edf2f6;background:none;text-align:left;cursor:pointer">
         <span class="upcoming-date"><strong>${date.getDate()}</strong><small>${date.toLocaleString("en", { month:"short" }).toUpperCase()}</small></span>
-        <span><h3>${escapeHTML(event.title)}</h3><p>${escapeHTML(event.course)}${event.time ? ` · ${escapeHTML(formatTime(event.time))}` : ""}</p></span>
+        <span><h3>${escapeHTML(event.title)}</h3><p>${escapeHTML(event.course)}${event.time ? ` · ${escapeHTML(formatTime(event.time))}${event.endTime ? `–${escapeHTML(formatTime(event.endTime))}` : ""}` : ""}</p></span>
         <span class="category-dot"></span>
       </button>`;
     }).join("");
@@ -836,7 +853,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
       );
       html += `<div class="calendar-day ${outside ? "outside" : ""} ${isToday ? "today" : ""}" role="gridcell">
         <div class="day-number">${date.getDate()}</div>
-        ${dayEvents.map(event => `<button type="button" class="calendar-event ${event.category || "other"}" data-open-event="${event.id}" title="${escapeHTML(event.title)}">${escapeHTML(event.time ? formatTime(event.time) + " " : "")}${escapeHTML(event.title)}</button>`).join("")}
+        ${dayEvents.map(event => `<button type="button" class="calendar-event ${event.category || "other"}" data-open-event="${event.id}" title="${escapeHTML(event.title)}">${escapeHTML(event.time ? formatTime(event.time) + (event.endTime ? `–${formatTime(event.endTime)}` : "") + " " : "")}${escapeHTML(event.title)}</button>`).join("")}
       </div>`;
     }
     monthGrid.innerHTML = html;
@@ -866,11 +883,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
     parts.push(remaining);
     return parts.join("\r\n ");
   }
-  function exportICS(events, filename) {
-    if (!events.length) {
-      showToast("No deadlines are available to export.");
-      return;
-    }
+  function buildICSContent(events) {
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
     let lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Study Sync//Academic Calendar//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
     events.forEach(event => {
@@ -880,11 +893,7 @@ Final exam is December 10, 2026 at 1:00 PM.`
       lines.push(`DTSTAMP:${stamp}`);
       if (event.time) {
         lines.push(`DTSTART:${toICSDate(event.date, event.time)}`);
-        const start = new Date(`${event.date}T${event.time}:00`);
-        const end = new Date(start.getTime() + 60 * 60 * 1000);
-        const endDate = `${end.getFullYear()}-${pad2(end.getMonth() + 1)}-${pad2(end.getDate())}`;
-        const endTime = `${pad2(end.getHours())}:${pad2(end.getMinutes())}`;
-        lines.push(`DTEND:${toICSDate(endDate, endTime)}`);
+        if (event.endTime) lines.push(`DTEND:${toICSDate(event.date, event.endTime)}`);
       } else {
         lines.push(`DTSTART;VALUE=DATE:${toICSDate(event.date, "")}`);
         const date = new Date(`${event.date}T00:00:00`);
@@ -897,7 +906,15 @@ Final exam is December 10, 2026 at 1:00 PM.`
       lines.push("END:VEVENT");
     });
     lines.push("END:VCALENDAR");
-    const content = lines.map(foldICSLines).join("\r\n") + "\r\n";
+    return lines.map(foldICSLines).join("\r\n") + "\r\n";
+  }
+
+  function exportICS(events, filename) {
+    if (!events.length) {
+      showToast("No deadlines are available to export.");
+      return;
+    }
+    const content = buildICSContent(events);
     const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -936,8 +953,11 @@ Final exam is December 10, 2026 at 1:00 PM.`
 
   if (typeof window !== "undefined") {
     window.StudySync = {
+      buildICSContent,
       exportICS,
       identifyDeadlineChanges,
+      renderReview,
+      resolveReviewConflict,
       validISODate
     };
   }
