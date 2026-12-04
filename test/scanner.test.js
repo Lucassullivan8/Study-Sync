@@ -5,7 +5,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
-const { reconcileScans, scanSyllabus, validDate } = require("../server/scanner");
+const {
+  API_VERSION,
+  MODEL,
+  listModelSupportsGenerateContent,
+  reconcileScans,
+  scanSyllabus,
+  validDate
+} = require("../server/scanner");
 const authHandler = require("../api/auth");
 const scanHandler = require("../api/scan");
 
@@ -39,6 +46,31 @@ test("validates calendar dates instead of accepting overflow dates", () => {
   assert.equal(validDate("2026-02-29"), false);
   assert.equal(validDate("2026-04-31"), false);
   assert.equal(validDate("2026-13-01"), false);
+});
+
+test("checks Google's ListModels catalog for the exact model and generateContent", async () => {
+  let requestedUrl;
+  const found = await listModelSupportsGenerateContent("test-api-key", async (url, options) => {
+    requestedUrl = new URL(url);
+    assert.equal(options.headers["x-goog-api-key"], "test-api-key");
+    return new Response(JSON.stringify({
+      models: [{
+        name: `models/${MODEL}`,
+        supportedGenerationMethods: ["generateContent"]
+      }]
+    }), { status: 200 });
+  });
+  assert.equal(found, true);
+  assert.equal(requestedUrl.pathname, `/${API_VERSION}/models`);
+
+  const unsupported = await listModelSupportsGenerateContent("test-api-key", async () =>
+    new Response(JSON.stringify({
+      models: [{
+        name: `models/${MODEL}`,
+        supportedGenerationMethods: ["embedContent"]
+      }]
+    }), { status: 200 }));
+  assert.equal(unsupported, false);
 });
 
 test("runs two independent scans and never substitutes local results on API failure", async () => {
@@ -250,9 +282,21 @@ test("verifies the password on every API request without Redis or signed tokens"
   process.env.ALLOWED_ORIGINS = "https://lucassullivan8.github.io";
   let geminiUnavailable = false;
   let geminiCalls = 0;
+  let modelListCalls = 0;
   console.error = () => {};
-  global.fetch = async (url) => {
-    assert.equal(new URL(url).searchParams.get("key"), process.env.GEMINI_API_KEY);
+  global.fetch = async (url, options) => {
+    const requestUrl = new URL(url);
+    assert.equal(options.headers["x-goog-api-key"], process.env.GEMINI_API_KEY);
+    if (requestUrl.pathname === `/${API_VERSION}/models`) {
+      modelListCalls += 1;
+      return new Response(JSON.stringify({
+        models: [{
+          name: `models/${MODEL}`,
+          supportedGenerationMethods: ["generateContent"]
+        }]
+      }), { status: 200 });
+    }
+    assert.equal(requestUrl.pathname, `/${API_VERSION}/models/${MODEL}:generateContent`);
     geminiCalls += 1;
     if (geminiUnavailable) return new Response("quota exceeded", { status: 429 });
     const scanResult = result([deadline("2026-10-02")]);
@@ -312,6 +356,7 @@ test("verifies the password on every API request without Redis or signed tokens"
   assert.equal(successfulScan.statusCode, 200);
   assert.equal(successfulScan.json.deadlines[0].date, "2026-10-02");
   assert.equal(geminiCalls, 2);
+  assert.equal(modelListCalls, 1);
 
   geminiUnavailable = true;
   const failedScan = await invoke(scanHandler, request);

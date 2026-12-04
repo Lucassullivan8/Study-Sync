@@ -34,7 +34,7 @@ Only `DEMO_PASSWORD` and `GEMINI_API_KEY` are required. The dashboard sends the 
 
 Basic rate limits are held in server memory: ten sign-in attempts per IP per 15 minutes, five scans per IP per hour, and 30 scans per function instance per hour. Serverless instances may not share memory and can restart, so these limits are best-effort abuse protection, not a global quota. A scan uses two Gemini requests and one additional request when rechecking discrepancies.
 
-Use the Gemini API key configured in Vercel as `GEMINI_API_KEY`. The API uses `gemini-2.5-flash` for inline PDF analysis and text extraction. Gemini availability, free-tier eligibility, quotas, and pricing depend on Google's current account and region settings.
+Use the Gemini API key configured in Vercel as `GEMINI_API_KEY`. The scanner uses the exact stable model ID `gemini-3.5-flash-lite` with the Gemini API `v1beta` ListModels and `generateContent` endpoints. Before scanning, it checks Google's ListModels response with your configured key and confirms that this model supports `generateContent`; the check is cached briefly per server instance. Google's model documentation lists PDF input support and free-tier token pricing for [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite). Account eligibility, free-tier quotas, and availability can still vary.
 
 The API has a 3 MB PDF limit and a 200 KB text limit to stay below Vercel's request-body cap. The API key and demo password are never included in the browser code. Documents are processed in memory for the request and are not saved to local or remote storage by Study Sync. Gemini requests are subject to Google's service and data terms.
 

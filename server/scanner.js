@@ -2,9 +2,75 @@
 
 const crypto = require("node:crypto");
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
+const API_VERSION = "v1beta";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com";
+const MODEL_CACHE_MS = 5 * 60 * 1000;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+let modelCache = null;
+let modelCheckInFlight = null;
+
+async function listModelSupportsGenerateContent(apiKey, fetchImpl = fetch) {
+  let pageToken = "";
+  const seenTokens = new Set();
+  for (let page = 0; page < 10; page++) {
+    const url = new URL(`${GEMINI_API_BASE}/${API_VERSION}/models`);
+    url.searchParams.set("pageSize", "1000");
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+
+    const response = await fetchImpl(url, {
+      headers: { "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      const details = await response.text();
+      console.error("Gemini ListModels request failed:", response.status, details.slice(0, 1000));
+      throw new Error("Google could not verify the configured Gemini model.");
+    }
+
+    const catalog = await response.json();
+    const found = Array.isArray(catalog.models) && catalog.models.some(model =>
+      (model.name === `models/${MODEL}` || model.baseModelId === MODEL) &&
+      Array.isArray(model.supportedGenerationMethods) &&
+      model.supportedGenerationMethods.includes("generateContent")
+    );
+    if (found) return true;
+
+    if (!catalog.nextPageToken) return false;
+    if (seenTokens.has(catalog.nextPageToken)) {
+      throw new Error("Google returned a repeated ListModels page token.");
+    }
+    seenTokens.add(catalog.nextPageToken);
+    pageToken = catalog.nextPageToken;
+  }
+  throw new Error("Google's ListModels response exceeded the page safety limit.");
+}
+
+async function ensureModelAvailable(apiKey) {
+  const keyDigest = crypto.createHash("sha256").update(apiKey).digest("hex");
+  const now = Date.now();
+  if (modelCache && modelCache.keyDigest === keyDigest && modelCache.expiresAt > now) {
+    if (modelCache.available) return;
+    throw new Error(`Gemini model ${MODEL} is not available for this API key.`);
+  }
+  if (modelCheckInFlight && modelCheckInFlight.keyDigest === keyDigest) {
+    return modelCheckInFlight.promise;
+  }
+
+  const promise = listModelSupportsGenerateContent(apiKey)
+    .then(available => {
+      modelCache = { keyDigest, available, expiresAt: Date.now() + MODEL_CACHE_MS };
+      if (!available) throw new Error(`Gemini model ${MODEL} is not available for this API key.`);
+    })
+    .finally(() => {
+      if (modelCheckInFlight && modelCheckInFlight.promise === promise) {
+        modelCheckInFlight = null;
+      }
+    });
+  modelCheckInFlight = { keyDigest, promise };
+  return promise;
+}
 
 function validDate(value) {
   if (typeof value !== "string") return false;
@@ -323,11 +389,15 @@ For TXT or pasted source, set page to null. For PDFs, use the actual 1-based PDF
 }
 
 async function callGemini(parts, apiKey, temperature) {
+  await ensureModelAvailable(apiKey);
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    `${GEMINI_API_BASE}/${API_VERSION}/models/${MODEL}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         generationConfig: { temperature, responseMimeType: "application/json" }
@@ -357,7 +427,9 @@ async function scanSyllabus({ source, courseName, selectedYear, sourceType, apiK
 }
 
 module.exports = {
+  API_VERSION,
   MODEL,
+  listModelSupportsGenerateContent,
   normalizeTitle,
   reconcileScans,
   sameDeadline,
